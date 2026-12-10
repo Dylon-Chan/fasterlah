@@ -22,6 +22,7 @@ export function buildLayout() {
   <div class="shell">
     <section class="counter-scene" aria-label="Kopitiam drinks counter">
       <div class="scene-backdrop" aria-hidden="true"></div>
+      <div id="lobby-room" data-room></div>
       <section id="hero" aria-labelledby="brand-title">
         <div class="mode-tag"><i class="lamp"></i> ATTRACT MODE</div>
         <h1 id="brand-title">FasterLah<span>!</span><span class="sr"> ☕</span></h1>
@@ -30,7 +31,7 @@ export function buildLayout() {
         <div class="rules"><span>${icon('clock')} 90 seconds</span><span>${icon('strike')} 3 strikes</span></div>
       </section>
       <div id="shift-bar" hidden>
-        <strong>On shift</strong><span id="time"></span><span id="points"></span><span id="strikes"></span>
+        <strong>On shift</strong><span class="room-line" data-room></span><span id="time"></span><span id="points"></span><span id="strikes"></span><div class="rank-sheet"><b>Shift ranking</b><ol id="live-rank"></ol></div>
       </div>
       <div id="onboarding"></div>
       <section class="queue" aria-label="Customer orders"><ol id="customers"></ol></section>
@@ -50,7 +51,7 @@ export function buildLayout() {
         <button class="recipe-link" data-modal="guide">${icon('book')} Drink guide</button>
       </div>
     </section>
-    <div class="stall-foot"><div class="side"></div><div id="rank-panel"></div><div id="ticker-slot"></div></div>
+    <div class="stall-foot"><div class="side"></div><div id="ticker-slot"></div></div>
     <footer id="footer"></footer>
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close" aria-label="Close dialog">${icon('close')}</button></div><div id="dialog-content"></div></dialog>

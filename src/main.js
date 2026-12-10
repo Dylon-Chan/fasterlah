@@ -3,7 +3,9 @@ import {createShift, emptyCup, orderName, patienceLeft} from './engine.js'
 import {buildLayout} from './layout.js'
 import {demoPour,showCup,wireStation} from './station.js'
 import {icon} from './icons.js'
-import {backend} from './backend.js'
+import {backend,getSupabaseClient,shiftIdAt} from './backend.js'
+import {createLive,seededRandom} from './live.js'
+import {installShiftBoard} from './shift-board.js'
 import {installScoreboard} from './scoreboard.js'
 
 document.querySelector('#app').innerHTML = buildLayout()
@@ -83,6 +85,7 @@ function update(now) {
   showCup(game.cup)
 }
 function endShift() {
+  live.finish()
   cancelDrag()
   const finished = game
   game = null
@@ -107,6 +110,7 @@ function endShift() {
 }
 function events(list) {
   for (const event of list) {
+    if (event.type === 'correct' || event.type === 'wrong') live.serve(event,game)
     say(event.type === 'correct' ? event.line + ' +' + event.points + ' · ×' + event.combo + ' combo' : event.line)
     if (['wrong','correct','timeout'].includes(event.type)) document.dispatchEvent(new CustomEvent('shift:serve',{detail:{event,game}}))
     if (event.type === 'over') endShift()
@@ -116,7 +120,9 @@ function start() {
   cancelDrag()
   if (dialog.open) closeDialog()
   const now = Date.now()
-  game = createShift({now})
+  const shiftId = shiftIdAt(now)
+  game = createShift({now,random:seededRandom(shiftId)})
+  live.start(shiftId,now)
   queueKey = ''
   document.body.classList.add('playing')
   $('#hero').hidden = true
@@ -143,6 +149,9 @@ function takeAction(key) {
   if (game) update(now)
 }
 const cancelDrag = wireStation({action:takeAction,isPlaying:()=>Boolean(game),help:say})
+const live = createLive({backend,getClient:getSupabaseClient,onState:installShiftBoard(openDialog)})
+void live.connect()
+window.addEventListener('pagehide', event => { if (!event.persisted) live.destroy() })
 installScoreboard({openDialog,backend})
 void backend.init().catch(()=>{})
 $('#start').onclick = start

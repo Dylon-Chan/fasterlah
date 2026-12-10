@@ -114,10 +114,6 @@ export function demoPour(key = 'kopi') {
   if (pour) tipPot(pour, 170)
 }
 
-// The old attract loop can still trigger a pour while the new layout is installed.
-export function animatePour() {
-  if (!document.body.classList.contains('playing')) demoPour()
-}
 
 export function wireStation({action, isPlaying, help}) {
   let drag
