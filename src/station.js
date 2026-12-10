@@ -2,6 +2,7 @@ import './pour.css'
 import './cup-art.css'
 import {renderCupArt} from './cup-art.js'
 import { paintedBounds } from './sprite-bounds.js'
+import { pickupSugar, moveSugar, pourSugar, cancelSugar } from './sugar-motion.js'
 
 const pourOrigins = {
   kopi: {x:.06, y:.22},
@@ -158,29 +159,31 @@ export function wireStation({action, isPlaying, help}) {
   let potDrag
   const cup = document.querySelector('#cup')
   const sugar = document.querySelector('[data-action=sugar]')
-  function cancel() {
+  function releaseDrag() {
     if (!drag) return
-    const {target,id,ghost} = drag
+    const {target,id} = drag
     drag = null
-    ghost?.remove()
     cup.style.transform = ''
     cup.classList.remove('drag-over')
     if (target.hasPointerCapture(id)) target.releasePointerCapture(id)
   }
+  function cancel() {
+    releaseDrag()
+    cancelSugar()
+  }
   function begin(event, type) {
     if (!event.isPrimary || event.button !== 0 || !isPlaying()) return
-    if (type === 'cup') abandonPot()
-    cancel()
+    if (type === 'cup') {
+      abandonPot()
+      cancel()
+    } else {
+      releaseDrag()
+    }
     const target = event.currentTarget
     target.setPointerCapture(event.pointerId)
     drag = {type, target, id:event.pointerId, startX:event.clientX, startY:event.clientY}
     if (type === 'sugar') {
-      const ghost = document.createElement('span')
-      ghost.className = 'gesture-ghost'
-      ghost.textContent = '🥄'
-      ghost.setAttribute('aria-hidden','true')
-      document.body.append(ghost)
-      drag.ghost = ghost
+      pickupSugar(event.clientX,event.clientY)
       move(event)
     }
   }
@@ -272,9 +275,8 @@ export function wireStation({action, isPlaying, help}) {
   }
   function move(event) {
     if (event.pointerId !== drag?.id) return
-    if (drag.ghost) {
-      drag.ghost.style.left = event.clientX + 'px'
-      drag.ghost.style.top = event.clientY + 'px'
+    if (drag.type === 'sugar') {
+      moveSugar(event.clientX,event.clientY)
       cup.classList.toggle('drag-over', insideCup(event.clientX,event.clientY))
     } else {
       const dy = Math.min(0,Math.max(-70,event.clientY - drag.startY))
@@ -287,8 +289,13 @@ export function wireStation({action, isPlaying, help}) {
     const dy = event.clientY - startY
     const dropped = type === 'sugar' && insideCup(event.clientX,event.clientY)
     const served = type === 'cup' && dy < -28 && -dy > Math.abs(event.clientX-startX)*.45
-    cancel()
-    if (dropped) action('sugar')
+    releaseDrag()
+    if (dropped) {
+      pourSugar()
+      action('sugar')
+    } else if (type === 'sugar') {
+      cancelSugar()
+    }
     if (served) action('serve')
     if (!dropped && !served) help(type === 'cup' ? 'Swipe the cup up to serve.' : 'Drop the spoon onto the cup.')
   }
@@ -296,11 +303,13 @@ export function wireStation({action, isPlaying, help}) {
     target.addEventListener('pointerdown', e => begin(e,type))
     target.addEventListener('pointermove',move)
     target.addEventListener('pointerup',finish)
-    target.addEventListener('pointercancel',cancel)
-    target.addEventListener('lostpointercapture',cancel)
+    const interrupted = event => { if (drag?.id === event.pointerId) cancel() }
+    target.addEventListener('pointercancel',interrupted)
+    target.addEventListener('lostpointercapture',interrupted)
     target.addEventListener('click', e => {
       if (e.detail === 0) {
-        if (type === 'cup') abandonPot()
+        if (type === 'cup') { abandonPot(); cancel() }
+        else if (isPlaying()) pourSugar()
         action(type === 'cup' ? 'serve' : 'sugar')
       }
       else if (!isPlaying()) help('Start a shift to take the counter.')
