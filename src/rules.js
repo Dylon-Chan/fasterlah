@@ -7,7 +7,7 @@ const howToPlay = `
     <li>Read the first ticket. Drag the <strong>Kopi</strong> or <strong>Teh</strong> pot over the cup to pour.</li>
     <li>Skip milk for <strong>O</strong>. Pour evaporated milk for <strong>C</strong>, or condensed milk if there is no milk letter.</li>
     <li>Tip the sugar spoon into the cup once per spoonful. Drop in ice for <strong>Peng</strong>.</li>
-    <li>Swipe the cup up to serve. <strong>Bin</strong> gives you a fresh cup for the same customer.</li>
+    <li>Swipe the cup up to serve. Wrong base or milk? Tap <strong>Bin</strong> to remake the same ticket.</li>
   </ol>
   <h3>Scoring</h3>
   <p class="score-formula">(100 + speed bonus) × multiplier</p>
@@ -20,12 +20,13 @@ const recipes = `
     <dt>Base</dt>
     <dd><span><b>Kopi</b> · Pour coffee</span><span><b>Teh</b> · Pour tea</span></dd>
     <dt>Milk</dt>
-    <dd><span><b>O</b> · Skip both milk tins</span><span><b>C</b> · Pour evaporated milk</span><span><b>No letter</b> · Pour condensed milk</span><span>Wrong milk? Tap <b>Bin</b> and remake the drink.</span></dd>
+    <dd><span><b>O</b> · Skip both milk tins</span><span><b>C</b> · Pour evaporated milk</span><span><b>No letter</b> · Pour condensed milk</span></dd>
     <dt>Sugar</dt>
     <dd><span><b>Kosong</b> · 0 spoons (O or C only)</span><span><b>Siew Dai</b> · 1 spoon</span><span><b>No sugar word</b> · 2 spoons</span><span><b>Ga Dai</b> · 3 spoons</span></dd>
     <dt>Ice</dt>
     <dd><span><b>Peng</b> · Drop in ice</span><span><b>No Peng</b> · Serve hot</span></dd>
   </dl>
+  <p>Wrong base or milk? Tap <strong>Bin</strong> to remake the same ticket.</p>
   <p class="recipe-example"><strong>Kopi O Siew Dai Peng</strong><br>Coffee, no milk, one spoon of sugar, and ice.</p>`
 
 export function clearRulesHash() {

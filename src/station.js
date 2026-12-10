@@ -25,6 +25,7 @@ export function showCup(cup, demo = false) {
   document.querySelector('#recipe').textContent = ingredients.join(' · ') || (cup.sugar ? 'Sugar only' : 'Cup is empty')
   for (const button of document.querySelectorAll('[data-action]')) {
     const action = button.dataset.action
+    if (action === 'kopi' || action === 'teh') button.disabled = !demo && cup.base !== null
     if (action === 'condensed' || action === 'evaporated') button.disabled = !demo && cup.milk !== 'none'
     const selected = [cup.base,cup.milk,cup.iced ? 'ice' : null].includes(action)
     button.classList.toggle('active', selected)
