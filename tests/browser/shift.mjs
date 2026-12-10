@@ -108,6 +108,10 @@ async function playShift(options) {
     await capture('landing');
     await activate(page.getByRole('button', { name: 'Start Shift' }));
     await firstOrder.waitFor();
+    const coach = page.getByRole('button',{name:'Dismiss first-play guide'});
+    await coach.waitFor();
+    await activate(coach);
+    assert.equal(await page.locator('#onboarding').isVisible(), false);
     const order = readOrder(await firstOrder.innerText());
     await activate(prop(order.base));
     await addSugar();
@@ -132,10 +136,21 @@ async function playShift(options) {
     }
     const replay = page.getByRole('button', { name: /play again/i });
     await replay.waitFor();
-    assert.ok(await page.getByRole('button', { name: /share/i }).isVisible());
+    await page.evaluate(nativeShare => {
+      Object.defineProperty(navigator, 'share', {
+        configurable:true,
+        value:nativeShare ? async data=>{window.sharedGame = data.url} : undefined
+      });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable:true, value:{writeText:async url=>{window.sharedGame = url}}
+      });
+    }, Boolean(touch));
+    await activate(page.getByRole('button', { name: /share score/i }));
+    assert.equal(await page.evaluate(()=>window.sharedGame),server.resolvedUrls.local[0]);
     await checkLayout(page);
     await activate(replay);
     await firstOrder.waitFor();
+    assert.equal(await page.locator('#onboarding').isVisible(),false);
     assert.match(await page.locator('#points').innerText(), /\b0\b/);
     assert.deepEqual(failures, []);
     console.log(options.viewport.width + '×' + options.viewport.height + ' passed with ' + (touch ? 'touch' : 'mouse') + ' gestures');

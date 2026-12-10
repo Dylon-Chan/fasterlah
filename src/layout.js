@@ -33,7 +33,6 @@ export function buildLayout() {
       <div id="shift-bar" hidden>
         <strong>On shift</strong><span class="room-line" data-room></span><span id="time"></span><span id="points"></span><span id="strikes"></span><div class="rank-sheet"><b>Shift ranking</b><ol id="live-rank"></ol></div>
       </div>
-      <div id="onboarding"></div>
       <section class="queue" aria-label="Customer orders"><ol id="customers"></ol></section>
       <div class="station" aria-label="Brew station">
         <div class="worktop">
@@ -47,6 +46,7 @@ export function buildLayout() {
         <div class="cup-strip"><span id="recipe">Cup is empty</span><button id="bin">${icon('bin')} Bin</button></div>
       </div>
       <div class="counter-lip">
+        <div id="onboarding" hidden></div>
         <div class="station-foot"><span class="direction-icon">${icon('up')}</span><span id="station-hint">Drag a pot to pour. Swipe the cup up to serve.</span></div>
         <button class="recipe-link" data-modal="guide">${icon('book')} Drink guide</button>
       </div>

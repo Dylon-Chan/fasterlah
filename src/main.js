@@ -1,14 +1,19 @@
 import './styles.css'
 import {createShift, emptyCup, orderName, patienceLeft} from './engine.js'
 import {buildLayout} from './layout.js'
+import {installFirstShift,installReactions,animateServe} from './first-shift.js'
 import {demoPour,showCup,wireStation} from './station.js'
 import {icon} from './icons.js'
+import {installSound} from './sound.js'
+import {installFooter} from './footer.js'
 import {backend,getSupabaseClient,shiftIdAt} from './backend.js'
 import {createLive,seededRandom} from './live.js'
 import {installShiftBoard} from './shift-board.js'
 import {installScoreboard} from './scoreboard.js'
 
 document.querySelector('#app').innerHTML = buildLayout()
+installSound()
+installFooter()
 const $ = selector => document.querySelector(selector)
 const dialog = $('#dialog')
 dialog.setAttribute('aria-labelledby','dialog-title')
@@ -135,7 +140,11 @@ function start() {
 function takeAction(key) {
   if (!game) { say('Start a shift to take the counter.'); return }
   const now = Date.now()
-  if (key === 'serve') events(game.serve(now))
+  if (key === 'serve') {
+    const result = game.serve(now)
+    if (result.some(event=>event.type === 'correct' || event.type === 'wrong')) animateServe($('#cup img'),$('#customers li'))
+    events(result)
+  }
   else {
     events(game.tick(now))
     if (!game) return
@@ -153,6 +162,8 @@ const live = createLive({backend,getClient:getSupabaseClient,onState:installShif
 void live.connect()
 window.addEventListener('pagehide', event => { if (!event.persisted) live.destroy() })
 installScoreboard({openDialog,backend})
+installFirstShift()
+installReactions()
 void backend.init().catch(()=>{})
 $('#start').onclick = start
 demo(Date.now())
