@@ -5,7 +5,7 @@ export function installFirstShift() {
   const lip = document.querySelector('.counter-lip')
   let seen = false
   try { seen = localStorage.getItem('fasterlah.how-to-seen') === 'yes' } catch {}
-  strip.innerHTML = `<span>Read the order → pour → milk → drag sugar → serve</span>
+  strip.innerHTML = `<span>Drag to pour → tip sugar → drop ice for peng → swipe up</span>
     <button aria-label="Dismiss first-play guide" type="button">${icon('close')}</button>`
 
   function hide() {
