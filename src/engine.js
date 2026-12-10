@@ -88,7 +88,8 @@ class Shift {
   }
 
   pour(base) {
-    if (!this.over && BASES.includes(base)) this.cup.base = base;
+    if (this.over || this.cup.base !== null || !BASES.includes(base)) return;
+    this.cup.base = base;
   }
 
   setMilk(milk) {
