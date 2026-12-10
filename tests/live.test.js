@@ -87,13 +87,14 @@ test('global ticker shares the ten newest events and gives late joiners a replay
   const {live:a} = actor(bus,'a',time), {live:b} = actor(bus,'b',time);
   try {
     await a.connect(); a.start(2);
-    for(let n=1;n<=9;n++) {
+    for(let n=1;n<=10;n++) {
       time.value+=1000;
       a.serve({type:'correct',order:drink,elapsedMs:2100,combo:n},{score:188*n});
     }
-    a.serve({type:'wrong',order:drink},{score:1692});
+    a.serve({type:'wrong',order:drink},{score:1880});
     assert.equal(a.state().ticker.length,10);
-    assert.ok(a.state().ticker.some(e=>e.text.includes('×5 combo!')));
+    assert.ok(a.state().ticker.some(e=>e.text === 'Uncle a served 5 drinks in a row!'));
+    assert.ok(a.state().ticker.some(e=>e.text === 'Uncle a served 10 drinks in a row!'));
     await b.connect();
     await new Promise(resolve=>setTimeout(resolve,500));
     assert.deepEqual(b.state().ticker,a.state().ticker);

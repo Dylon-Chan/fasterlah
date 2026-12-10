@@ -41,7 +41,7 @@ function tickerItem(payload, now) {
       text: nickname + ' served ' + payload.order + ' in ' + (payload.ms / 1000).toFixed(1) + 's 🔥' };
   }
   if (payload.kind === 'combo' && validNumber(payload.combo, 100_000) && payload.combo >= 5 && payload.combo % 5 === 0) {
-    return { ...item, combo: payload.combo, text: nickname + ' hit a ×' + payload.combo + ' combo!' };
+    return { ...item, combo: payload.combo, text: nickname + ' served ' + payload.combo + ' drinks in a row!' };
   }
   return null;
 }
