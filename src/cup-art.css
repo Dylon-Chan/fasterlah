@@ -1,0 +1,11 @@
+.cup-wrap #cup { position: relative; }
+.cup-milk-blend {
+  position: absolute;
+  pointer-events: none;
+  background: center / contain no-repeat;
+  animation: milk-blends-in 420ms ease-out both;
+}
+@keyframes milk-blends-in {
+  0%, 18% { opacity: 1; }
+  100% { opacity: 0; }
+}

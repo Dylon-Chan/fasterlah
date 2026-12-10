@@ -3,6 +3,7 @@ import {createShift, emptyCup, orderName, patienceLeft} from './engine.js'
 import {buildLayout} from './layout.js'
 import {installFirstShift,installReactions,animateServe} from './first-shift.js'
 import {demoPour,showCup,wireStation} from './station.js'
+import {pourSugar} from './sugar-motion.js'
 import {icon} from './icons.js'
 import {installSound} from './sound.js'
 import {installFooter} from './footer.js'
@@ -18,14 +19,10 @@ const $ = selector => document.querySelector(selector)
 const dialog = $('#dialog')
 dialog.setAttribute('aria-labelledby','dialog-title')
 const tickets = $('#customers')
-const previewOrders = [
-  {base:'kopi',milk:'none',sugar:1,iced:false},
-  {base:'teh',milk:'evaporated',sugar:2,iced:true},
-  {base:'kopi',milk:'condensed',sugar:2,iced:false},
-]
+const demoCustomer = {id:1, order:{base:'kopi',milk:'evaporated',sugar:1,iced:true}}
 const faces = ['👨🏻‍🦳','👩🏽','👨🏻‍💼','👵🏻','👩🏻‍💼','👨🏾']
 const guide = '<table class="guide-table"><tbody><tr><th>Order</th><th>Use</th></tr><tr><td>Kopi / Teh</td><td>Coffee / tea</td></tr><tr><td>O / C</td><td>No milk / evaporated</td></tr><tr><td>No milk word</td><td>Condensed milk</td></tr><tr><td>Kosong / Siew Dai</td><td>0 / 1 spoon</td></tr><tr><td>Normal / Ga Dai</td><td>2 / 3 spoons</td></tr><tr><td>Peng</td><td>Add ice</td></tr></tbody></table>'
-const directions = '<ol><li>Read the first customer’s order.</li><li>Drag a Kopi or Teh pot over the cup and pour. Tap a milk tin.</li><li>Drag the sugar jar’s spoon onto the cup once per spoon. Tap Ice for peng.</li><li>Swipe the cup up to serve. Use Bin to start the cup over.</li></ol>'
+const directions = '<ol><li>Read the first customer’s order.</li><li>Drag a Kopi or Teh pot over the cup. Pour condensed or evaporated milk the same way, or choose No milk for O.</li><li>Drag the spoon into the cup once per spoonful. For peng, drag ice from the bucket and let go over the cup.</li><li>Swipe the cup up to serve. Use Bin for a fresh cup.</li></ol>'
 const hint = 'Drag a pot to pour. Swipe the cup up to serve.'
 let game
 let demoBeat = -1
@@ -69,18 +66,24 @@ function renderQueue(customers, now, demo) {
   })
 }
 function demo(now) {
-  const beat = Math.floor((now-demoStart)/900) % 6
+  const beat = Math.floor((now-demoStart)/450) % 12
   if (demoBeat === beat) return
   demoBeat = beat
+  const order = demoCustomer.order
+  if (beat === 0 && $('#cup img').naturalWidth) demoPour(order.base)
+  if (beat === 2) demoPour(order.milk)
+  if (beat === 4) pourSugar()
+  if (beat === 6) demoPour('ice')
+  if (beat === 10) animateServe($('#cup img'),$('#customers li'))
   const cup = emptyCup()
-  if (beat !== 5) {
-    cup.base = 'kopi'
-    if (beat === 0 && $('#cup img').naturalWidth) demoPour('kopi')
-    if (beat >= 1) cup.milk = 'none'
-    if (beat >= 2) cup.sugar = 1
+  if (beat >= 1 && beat < 10) {
+    cup.base = order.base
+    if (beat >= 3) { cup.milk = order.milk; cup.milkPoured = true }
+    if (beat >= 5) cup.sugar = order.sugar
+    if (beat >= 7) cup.iced = order.iced
   }
   showCup(cup,true)
-  renderQueue(previewOrders.slice(0,1).map((order,i)=>({id:i+1,order})),now,true)
+  renderQueue([demoCustomer],now,true)
 }
 function update(now) {
   $('#time').textContent = Math.max(0,Math.ceil((game.endsAt-now)/1000)) + 's'
@@ -115,6 +118,7 @@ function endShift() {
 }
 function events(list) {
   for (const event of list) {
+    if (event.type === 'timeout') cancelDrag()
     if (event.type === 'correct' || event.type === 'wrong') live.serve(event,game)
     say(event.type === 'correct' ? event.line + ' +' + event.points + ' · ×' + event.combo + ' combo' : event.line)
     if (['wrong','correct','timeout'].includes(event.type)) document.dispatchEvent(new CustomEvent('shift:serve',{detail:{event,game}}))
@@ -146,8 +150,9 @@ function takeAction(key) {
     events(result)
   }
   else {
+    const cup = game.cup
     events(game.tick(now))
-    if (!game) return
+    if (!game || cup !== game.cup) return
     if (key === 'kopi' || key === 'teh') {game.pour(key)}
     else if (['condensed','evaporated','none'].includes(key)) game.setMilk(key)
     else if (key === 'sugar') game.addSugar()
@@ -167,7 +172,7 @@ installReactions()
 void backend.init().catch(()=>{})
 $('#start').onclick = start
 demo(Date.now())
-Promise.all([$('#cup img'), $('[data-action=kopi] img')].map(img => img.decode())).then(() => {
+Promise.all(['#cup img','[data-action=kopi] img','[data-action=evaporated] img','[data-action=ice] img'].map(selector => $(selector).decode())).then(() => {
   if (!game) { demoStart = Date.now(); demoBeat = -1; demo(demoStart) }
 }).catch(()=>{})
 setInterval(()=>{
