@@ -1,0 +1,62 @@
+.rules-nav {
+  display: flex;
+  gap: 6px;
+  padding-bottom: 12px;
+}
+
+.rules-nav a {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+}
+
+.rules-nav [aria-current] {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+dialog[data-view=rules] .dialog-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+}
+
+dialog[data-view=rules] #dialog-content {
+  font-size: 15px;
+  line-height: 1.42;
+}
+
+.play-steps { margin: 0; }
+.play-steps li::marker { font-weight: 700; }
+.play-steps + h3 { margin: 15px 0 3px; }
+.score-formula { font-weight: 700; }
+dialog[data-view=rules] p { margin: 6px 0 10px; }
+
+.recipe-reference {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+}
+
+.recipe-reference dt,
+.recipe-reference dd {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.recipe-reference dt {
+  padding-right: 14px;
+  font-weight: 700;
+}
+
+.recipe-reference dd { margin: 0; }
+.recipe-reference dd span { display: block; }
+.recipe-reference dd span + span { margin-top: 2px; }
+dialog[data-view=rules] .recipe-example { margin: 12px 0 0; }
