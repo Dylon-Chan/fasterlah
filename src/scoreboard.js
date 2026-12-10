@@ -1,5 +1,3 @@
-import {icon} from './icons.js'
-
 export function installScoreboard({openDialog, backend}) {
   const side = document.querySelector('.side')
   const player = document.createElement('section')
@@ -75,9 +73,7 @@ export function installScoreboard({openDialog, backend}) {
       list.append(retry)
     }
   }
-  const trigger = document.querySelector('[data-modal=records]')
-  trigger.removeAttribute('data-modal')
-  trigger.innerHTML = icon('trophy') + '<span>Leaderboard</span>'
+  const trigger = document.querySelector('[data-open-scoreboard]')
   trigger.onclick = () => leaderboard()
   let ticket
   document.addEventListener('shift:start',() => { ticket = backend.startRun() })

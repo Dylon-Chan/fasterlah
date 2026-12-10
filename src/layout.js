@@ -4,7 +4,7 @@ const prop = (key, label) => `<button type="button" class="prop" data-action="${
 const milk = (key, name) => `<button type="button" class="milk" data-action="${key}">${key === 'none' ? icon('no') : `<img alt="" draggable="false" src="/art/${key}.webp">` }<span>${name}</span></button>`
 
 export function buildLayout() {
-  return `<header class="mast"><div class="mast-inner"><a class="brand" href="/" aria-label="FasterLah! home"><span class="brand-icon">${icon('cup')}</span>FasterLah!</a><nav aria-label="Game menu"><button data-modal="help">${icon('help')}<span>How to play</span></button><button data-modal="records">${icon('trophy')}<span id="record-label">Shift record</span></button></nav></div></header>
+  return `<header class="mast"><div class="mast-inner"><a class="brand" href="/" aria-label="FasterLah! home"><span class="brand-icon">${icon('cup')}</span>FasterLah!</a><nav aria-label="Game menu"><button data-modal="help">${icon('help')}<span>How to play</span></button><button data-open-scoreboard>${icon('trophy')}<span>Leaderboard</span></button></nav></div></header>
   <div class="shell">
   <section id="hero" aria-labelledby="brand-title">
     <div class="hero-art"></div><div class="hero-fade"></div><div class="hero-inner">

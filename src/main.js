@@ -3,6 +3,8 @@ import {createShift, emptyCup, orderName, patienceLeft} from './engine.js'
 import {buildLayout} from './layout.js'
 import {animatePour,showCup,wireStation} from './station.js'
 import {icon} from './icons.js'
+import {backend} from './backend.js'
+import {installScoreboard} from './scoreboard.js'
 
 document.querySelector('#app').innerHTML = buildLayout()
 const $ = selector => document.querySelector(selector)
@@ -22,8 +24,6 @@ let game
 let demoBeat = -1
 let queueKey = ''
 let noticeUntil = 0
-let record = 0
-try { record = Number(localStorage.getItem('fasterlah-record')) || 0 } catch {}
 const mobileOrder = document.createElement('div')
 mobileOrder.className = 'current-mobile'
 mobileOrder.hidden = true
@@ -49,7 +49,6 @@ document.addEventListener('click', event => {
   if (!target) return
   if (target.dataset.modal === 'help') openDialog('How to play', directions + '<div class="dialog-actions"><button class="secondary" data-modal="guide">Drink guide</button></div>')
   if (target.dataset.modal === 'guide') openDialog('Drink guide',guide)
-  if (target.dataset.modal === 'records') openDialog('Your shift record','<p class="score-number">' + record.toLocaleString() + '</p><p>Best score on this device</p>')
 })
 
 function renderQueue(customers, now, demo) {
@@ -89,8 +88,6 @@ function update(now) {
   showCup(game.cup)
 }
 function endShift() {
-  record = Math.max(record,game.score)
-  try { localStorage.setItem('fasterlah-record',String(record)) } catch {}
   cancelDrag()
   const finished = game
   game = null
@@ -153,6 +150,8 @@ function takeAction(key) {
   if (game) update(now)
 }
 const cancelDrag = wireStation({action:takeAction,isPlaying:()=>Boolean(game),help:say})
+installScoreboard({openDialog,backend})
+void backend.init().catch(()=>{})
 $('#start').onclick = start
 demo(Date.now())
 setInterval(()=>{
