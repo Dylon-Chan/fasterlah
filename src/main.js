@@ -1,12 +1,19 @@
 import './styles.css'
 import {createShift, emptyCup, orderName, patienceLeft} from './engine.js'
 import {buildLayout} from './layout.js'
-import {animatePour,showCup,wireStation} from './station.js'
+import {installFirstShift,installReactions,animateServe} from './first-shift.js'
+import {demoPour,showCup,wireStation} from './station.js'
 import {icon} from './icons.js'
-import {createBackend} from './backend.js'
+import {installSound} from './sound.js'
+import {installFooter} from './footer.js'
+import {backend,getSupabaseClient,shiftIdAt} from './backend.js'
+import {createLive,seededRandom} from './live.js'
+import {installShiftBoard} from './shift-board.js'
 import {installScoreboard} from './scoreboard.js'
 
 document.querySelector('#app').innerHTML = buildLayout()
+installSound()
+installFooter()
 const $ = selector => document.querySelector(selector)
 const dialog = $('#dialog')
 dialog.setAttribute('aria-labelledby','dialog-title')
@@ -18,24 +25,20 @@ const previewOrders = [
 ]
 const faces = ['👨🏻‍🦳','👩🏽','👨🏻‍💼','👵🏻','👩🏻‍💼','👨🏾']
 const guide = '<table class="guide-table"><tbody><tr><th>Order</th><th>Use</th></tr><tr><td>Kopi / Teh</td><td>Coffee / tea</td></tr><tr><td>O / C</td><td>No milk / evaporated</td></tr><tr><td>No milk word</td><td>Condensed milk</td></tr><tr><td>Kosong / Siew Dai</td><td>0 / 1 spoon</td></tr><tr><td>Normal / Ga Dai</td><td>2 / 3 spoons</td></tr><tr><td>Peng</td><td>Add ice</td></tr></tbody></table>'
-const directions = '<ol><li>Read the first customer’s order.</li><li>Tap the Kopi or Teh pot. Choose the milk.</li><li>Drag the sugar jar’s spoon onto the cup once per spoon. Tap Ice for peng.</li><li>Swipe the cup up to serve. Use Bin to start the cup over.</li></ol>'
-const hint = 'Drag sugar into the cup. Swipe up to serve.'
+const directions = '<ol><li>Read the first customer’s order.</li><li>Drag a Kopi or Teh pot over the cup and pour. Tap a milk tin.</li><li>Drag the sugar jar’s spoon onto the cup once per spoon. Tap Ice for peng.</li><li>Swipe the cup up to serve. Use Bin to start the cup over.</li></ol>'
+const hint = 'Drag a pot to pour. Swipe the cup up to serve.'
 let game
 let demoBeat = -1
+let demoStart = Date.now()
 let queueKey = ''
 let noticeUntil = 0
-let record = 0
-try { record = Number(localStorage.getItem('fasterlah-record')) || 0 } catch {}
-const mobileOrder = document.createElement('div')
-mobileOrder.className = 'current-mobile'
-mobileOrder.hidden = true
-$('.station .panel-head').after(mobileOrder)
 function say(text) {
   $('#station-hint').textContent = text
   $('#announcement').textContent = text
   noticeUntil = Date.now() + 2900
 }
 function openDialog(title, content) {
+  dialog.dataset.view = title === 'Shift over!' ? 'result' : ''
   $('#dialog-title').textContent = title
   $('#dialog-content').innerHTML = content
   if (!dialog.open) dialog.showModal()
@@ -51,7 +54,6 @@ document.addEventListener('click', event => {
   if (!target) return
   if (target.dataset.modal === 'help') openDialog('How to play', directions + '<div class="dialog-actions"><button class="secondary" data-modal="guide">Drink guide</button></div>')
   if (target.dataset.modal === 'guide') openDialog('Drink guide',guide)
-  if (target.dataset.modal === 'records') openDialog('Your shift record','<p class="score-number">' + record.toLocaleString() + '</p><p>Best score on this device</p>')
 })
 
 function renderQueue(customers, now, demo) {
@@ -59,29 +61,26 @@ function renderQueue(customers, now, demo) {
   if (key !== queueKey) {
     queueKey = key
     tickets.innerHTML = customers.map((customer,i)=>`<li><span class="portrait" aria-hidden="true">${faces[(customer.id-1)%faces.length]}</span><div><span class="ticket-label">${i ? 'WAITING' : 'UP FIRST'}</span><p class="order-name">${orderName(customer.order)}</p><div class="patience"><i></i></div></div></li>`).join('')
-    $('#queue-count').textContent = customers.length + ' / 3'
-    if (customers[0]) mobileOrder.innerHTML = '<small>UP FIRST</small><span>' + orderName(customers[0].order) + '</span><div class="patience"><i></i></div>'
   }
   Array.from(tickets.querySelectorAll('.patience i')).forEach((bar,i)=>{
     const remaining = demo ? .72 + i*.08 : patienceLeft(customers[i],now)
     bar.style.transform = 'scaleX(' + remaining + ')'
     bar.style.background = remaining < .28 ? '#bb492c' : ''
-    if (!i && mobileOrder.querySelector('i')) mobileOrder.querySelector('i').style.cssText = bar.style.cssText
   })
 }
 function demo(now) {
-  const beat = Math.floor(now/1000) % 7
+  const beat = Math.floor((now-demoStart)/900) % 6
   if (demoBeat === beat) return
   demoBeat = beat
   const cup = emptyCup()
-  if (beat !== 6) {
+  if (beat !== 5) {
     cup.base = 'kopi'
-    if (beat === 0) animatePour()
+    if (beat === 0 && $('#cup img').naturalWidth) demoPour('kopi')
     if (beat >= 1) cup.milk = 'none'
     if (beat >= 2) cup.sugar = 1
   }
   showCup(cup,true)
-  renderQueue(previewOrders.map((order,i)=>({id:i+1,order})),now,true)
+  renderQueue(previewOrders.slice(0,1).map((order,i)=>({id:i+1,order})),now,true)
 }
 function update(now) {
   $('#time').textContent = Math.max(0,Math.ceil((game.endsAt-now)/1000)) + 's'
@@ -91,18 +90,16 @@ function update(now) {
   showCup(game.cup)
 }
 function endShift() {
-  record = Math.max(record,game.score)
-  try { localStorage.setItem('fasterlah-record',String(record)) } catch {}
+  live.finish()
   cancelDrag()
   const finished = game
   game = null
   document.body.classList.remove('playing')
   $('#hero').hidden = false
   $('#shift-bar').hidden = true
-  mobileOrder.hidden = true
-  $('#stage-state').innerHTML = '<i class="lamp"></i> DEMO'
   demoBeat = -1
-  demo(Date.now())
+  demoStart = Date.now()
+  demo(demoStart)
   openDialog('Shift over!',`<div class="score-number">${finished.score.toLocaleString()}</div><span class="score-label">Final score</span><div class="results-grid"><div><b>${finished.drinksServed}</b>Drinks served</div><div><b>×${finished.bestCombo}</b>Best combo</div></div><div class="dialog-actions"><button id="again" class="primary">Play again ${icon('arrow')}</button><button id="share" class="secondary">Share score</button></div><p id="share-status" role="status"></p>`)
   $('#again').onclick = start
   $('#share').onclick = async () => {
@@ -118,21 +115,23 @@ function endShift() {
 }
 function events(list) {
   for (const event of list) {
+    if (event.type === 'correct' || event.type === 'wrong') live.serve(event,game)
     say(event.type === 'correct' ? event.line + ' +' + event.points + ' · ×' + event.combo + ' combo' : event.line)
     if (['wrong','correct','timeout'].includes(event.type)) document.dispatchEvent(new CustomEvent('shift:serve',{detail:{event,game}}))
     if (event.type === 'over') endShift()
   }
 }
 function start() {
+  cancelDrag()
   if (dialog.open) closeDialog()
   const now = Date.now()
-  game = createShift({now})
+  const shiftId = shiftIdAt(now)
+  game = createShift({now,random:seededRandom(shiftId)})
+  live.start(shiftId,now)
   queueKey = ''
   document.body.classList.add('playing')
   $('#hero').hidden = true
   $('#shift-bar').hidden = false
-  mobileOrder.hidden = false
-  $('#stage-state').innerHTML = '<i class="lamp"></i> ON SHIFT'
   say('First order up! ' + orderName(game.queue[0].order))
   update(now)
   window.scrollTo(0,0)
@@ -141,11 +140,15 @@ function start() {
 function takeAction(key) {
   if (!game) { say('Start a shift to take the counter.'); return }
   const now = Date.now()
-  if (key === 'serve') events(game.serve(now))
+  if (key === 'serve') {
+    const result = game.serve(now)
+    if (result.some(event=>event.type === 'correct' || event.type === 'wrong')) animateServe($('#cup img'),$('#customers li'))
+    events(result)
+  }
   else {
     events(game.tick(now))
     if (!game) return
-    if (key === 'kopi' || key === 'teh') {game.pour(key); animatePour()}
+    if (key === 'kopi' || key === 'teh') {game.pour(key)}
     else if (['condensed','evaporated','none'].includes(key)) game.setMilk(key)
     else if (key === 'sugar') game.addSugar()
     else if (key === 'ice') game.ice()
@@ -155,10 +158,18 @@ function takeAction(key) {
   if (game) update(now)
 }
 const cancelDrag = wireStation({action:takeAction,isPlaying:()=>Boolean(game),help:say})
+const live = createLive({backend,getClient:getSupabaseClient,onState:installShiftBoard(openDialog)})
+void live.connect()
+window.addEventListener('pagehide', event => { if (!event.persisted) live.destroy() })
+installScoreboard({openDialog,backend})
+installFirstShift()
+installReactions()
+void backend.init().catch(()=>{})
 $('#start').onclick = start
-const backend = createBackend()
-installScoreboard({openDialog, backend})
 demo(Date.now())
+Promise.all([$('#cup img'), $('[data-action=kopi] img')].map(img => img.decode())).then(() => {
+  if (!game) { demoStart = Date.now(); demoBeat = -1; demo(demoStart) }
+}).catch(()=>{})
 setInterval(()=>{
   const now = Date.now()
   if (game) {events(game.tick(now));if (game) update(now)}

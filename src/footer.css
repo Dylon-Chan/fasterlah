@@ -1,0 +1,21 @@
+#footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 clamp(14px, 4vw, 68px) env(safe-area-inset-bottom);
+  background: var(--cream);
+  color: #405748;
+  font-size: 12px;
+}
+
+#footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}

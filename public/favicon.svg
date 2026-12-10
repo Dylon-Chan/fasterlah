@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Kopi cup</title>
+  <rect width="64" height="64" rx="13" fill="#163e32"/>
+  <g fill="none" stroke="#ffca53" stroke-width="3" stroke-linecap="round">
+    <path d="M21 18c4-4-3-5 1-9m9 9c4-5-3-6 1-11"/>
+    <path d="M11 51c8 7 31 7 40 0"/>
+  </g>
+  <path d="M43 28h6c10 0 8 14-4 14h-6" fill="none" stroke="#fff1d5" stroke-width="4"/>
+  <path d="M11 23h34l-3 17c-1 7-6 10-13 10h-3c-7 0-11-4-12-10z" fill="#fff1d5"/>
+  <ellipse cx="28" cy="24" rx="17" ry="5" fill="#fff1d5"/>
+  <ellipse cx="28" cy="24" rx="13" ry="2.8" fill="#77432d"/>
+  <path d="M13 32c8 3 23 3 30 0" fill="none" stroke="#267052" stroke-width="3"/>
+</svg>

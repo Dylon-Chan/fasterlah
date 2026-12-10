@@ -11,7 +11,7 @@ try {
   // Mount the score screen alone so the same UI can be tested with empty or populated boards.
   await page.route('**/scoreboard-fixture',route=>route.fulfill({
     contentType:'text/html',
-    body:'<main class="side"></main><button data-modal="records"></button><dialog><h2></h2><div id="dialog-content"></div></dialog>'
+    body:'<main class="side"></main><button data-open-scoreboard>Leaderboard</button><dialog><h2></h2><div id="dialog-content"></div></dialog>'
   }))
   await page.goto(server.resolvedUrls.local[0]+'scoreboard-fixture')
   await page.evaluate(async () => {
