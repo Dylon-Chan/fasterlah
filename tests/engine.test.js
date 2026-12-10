@@ -150,6 +150,33 @@ test('scores speed and consecutive perfect drinks, resetting the streak on mista
   assert.equal(shift.perfectCount, 2);
 });
 
+test('the sixth drink keeps the fivefold multiplier, and a timeout resets only the current streak', () => {
+  const shift = createShift({ now: 0 });
+  for (const points of [200, 400, 600, 800, 1000, 1000]) {
+    buildOrder(shift);
+    const [event] = shift.serve(0);
+    assert.equal(event.points, points);
+  }
+  assert.equal(shift.score, 4000);
+  const deadline = shift.queue[0].expiresAt;
+  assert.equal(shift.tick(deadline)[0].type, 'timeout');
+  assert.equal(shift.strikes, 1);
+  assert.equal(shift.score, 4000);
+  assert.equal(shift.combo, 0);
+  assert.equal(shift.bestCombo, 6);
+  buildOrder(shift);
+  const [next] = shift.serve(deadline);
+  assert.equal(next.multiplier, 1);
+  assert.equal(shift.bestCombo, 6);
+});
+
+test('serving just before patience runs out still earns the base 100 points', () => {
+  const shift = createShift({ now: 0 });
+  buildOrder(shift);
+  assert.equal(shift.serve(shift.queue[0].expiresAt - 1)[0].points, 100);
+  assert.equal(shift.strikes, 0);
+});
+
 test('bin clears the cup, preserving the waiting order, clock and score', () => {
   const shift = createShift({ now: 1000 });
   const customer = shift.queue[0];
