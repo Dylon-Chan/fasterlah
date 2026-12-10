@@ -1,14 +1,9 @@
 import {icon} from './icons.js'
 
-function prop(key,label) {
-  return `<button type="button" class="prop" data-action="${key}" aria-label="${label}">
+function prop(key,label,cssClass = 'prop') {
+  return `<button type="button" class="${cssClass}" data-action="${key}" aria-label="${label}">
     <img draggable="false" src="/art/${key}.webp" alt=""><span>${label}</span>
   </button>`
-}
-
-function milk(key,label) {
-  const image = key === 'none' ? icon('no') : `<img draggable="false" src="/art/${key}.webp" alt="">`
-  return `<button type="button" class="milk" data-action="${key}">${image}<span>${label}</span></button>`
 }
 
 export function buildLayout() {
@@ -41,7 +36,7 @@ export function buildLayout() {
           ${prop('sugar','Sugar')}${prop('ice','Ice')}
         </div>
         <div class="milk-row" role="group" aria-label="Milk choice">
-          ${milk('condensed','Condensed')}${milk('evaporated','Evaporated')}${milk('none','No milk')}
+          ${prop('condensed','Condensed','milk')}${prop('evaporated','Evaporated','milk')}
         </div>
         <div class="cup-strip"><span id="recipe">Cup is empty</span><button id="bin">${icon('bin')} Bin</button></div>
       </div>

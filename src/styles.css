@@ -101,7 +101,7 @@ button svg { pointer-events: none; }
 .prop img,.milk img,.cup-wrap img { object-fit: contain; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(2px 5px 1px #503f2d46); }
 .prop { touch-action: none; }
 .prop img { height: clamp(84px,17svh,180px); max-width: 100%; transition: transform .16s ease-out; }
-.prop:hover img,.milk:hover img { transform: translateY(-3px); }
+.prop:hover img,.milk:enabled:hover img { transform: translateY(-3px); }
 .prop span,.milk span,.cup-count { position: relative; z-index: 1; background: #fcf2d8; border: 1px solid #605c41; border-radius: 3px; box-shadow: 1px 2px 0 #65573973; color: var(--ink); padding: 3px 10px; font-weight: 700; line-height: 1.15; }
 .prop span { margin-top: 3px; font-size: 14px; }
 .prop.active span,.milk.active span { background: #ffe092; border-color: #715e2e; }
@@ -115,7 +115,8 @@ button svg { pointer-events: none; }
 .milk-row { display: flex; align-items: end; gap: clamp(7px,1.4vw,26px); position: absolute; bottom: 1%; left: 5%; }
 .milk img { height: clamp(45px,7.4svh,82px); width: auto; max-width: 80px; }
 .milk span { margin-top: 2px; font-size: 11px; padding: 3px 6px; }
-.milk .icon { width: 28px; height: 28px; background: #f7edd5; border-radius: 50%; padding: 5px; }
+.milk:disabled { cursor: default; }
+.milk:disabled:not(.active) img { opacity: .55; }
 .cup-strip { position: absolute; bottom: 0; right: 3%; display: flex; align-items: center; gap: 10px; }
 #recipe { font: 700 12px/1.2 ui-monospace,monospace; padding: 5px 9px; color: #403e2c; background: #fff5d6dd; border-radius: 3px; }
 #bin { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 10px; background: var(--cream); border: 1px solid #878871; border-radius: 5px; }

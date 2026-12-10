@@ -152,7 +152,7 @@ function takeAction(key) {
     events(game.tick(now))
     if (!game || cup !== game.cup) return
     if (key === 'kopi' || key === 'teh') {game.pour(key)}
-    else if (['condensed','evaporated','none'].includes(key)) game.setMilk(key)
+    else if (key === 'condensed' || key === 'evaporated') game.setMilk(key)
     else if (key === 'sugar') game.addSugar()
     else if (key === 'ice') game.ice()
     else if (key === 'bin') { game.bin(); say('Fresh cup, try again!') }
