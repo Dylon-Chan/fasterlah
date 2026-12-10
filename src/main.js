@@ -3,6 +3,8 @@ import {createShift, emptyCup, orderName, patienceLeft} from './engine.js'
 import {buildLayout} from './layout.js'
 import {animatePour,showCup,wireStation} from './station.js'
 import {icon} from './icons.js'
+import {createBackend} from './backend.js'
+import {installScoreboard} from './scoreboard.js'
 
 document.querySelector('#app').innerHTML = buildLayout()
 const $ = selector => document.querySelector(selector)
@@ -154,6 +156,8 @@ function takeAction(key) {
 }
 const cancelDrag = wireStation({action:takeAction,isPlaying:()=>Boolean(game),help:say})
 $('#start').onclick = start
+const backend = createBackend()
+installScoreboard({openDialog, backend})
 demo(Date.now())
 setInterval(()=>{
   const now = Date.now()
