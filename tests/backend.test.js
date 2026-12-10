@@ -138,7 +138,21 @@ test('leaderboards request twenty rows in score order with deterministic ties', 
   for (const table of ['weekly_leaderboard', 'all_time_leaderboard']) {
     assert.deepEqual(db.calls.filter(([name]) => name === table), [
       [table, 'select', 'user_id,nickname,score'],
-      [table, 'order', 'score', { ascending: false }], [table, 'order', 'user_id'], [table, 'limit', 20],
+      [table, 'order', 'score', { ascending: false }], [table, 'order', 'created_at'], [table, 'order', 'user_id'], [table, 'limit', 20],
     ]);
   }
+});
+
+test('imports a previous player and pending run under the original anonymous account', async () => {
+  const storage = store(), db = database();
+  const id = 'existing-player';
+  const row = { run_key:'legacy-ticket', score:100, nickname:'Uncle Heng #22' };
+  storage.setItem('fasterlah-profile', JSON.stringify({id,nickname:row.nickname}));
+  storage.setItem('fasterlah-pending-runs', JSON.stringify([row]));
+  db.session = {user:{id,user_metadata:{}}};
+  const backend = createBackend({storage,getClient:async()=>db});
+  assert.deepEqual(backend.profile(), {id,nickname:row.nickname});
+  await backend.init();
+  assert.equal(db.newUsers,0);
+  assert.deepEqual(db.runs.get(row.run_key), {...row,user_id:id});
 });

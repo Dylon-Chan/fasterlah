@@ -18,7 +18,13 @@ const PLAYER = 'fasterlah.player.v1';
 const OWNER = 'fasterlah.owner.';
 const RUN = 'fasterlah.run.';
 const names = ['Uncle Ah Beng', 'Auntie Mei', 'Uncle Ravi', 'Auntie Salmah', 'Uncle Boon', 'Auntie Lian'];
-const nickname = () => names[Math.floor(Math.random() * names.length)] + ' #' + (10 + Math.floor(Math.random() * 90));
+export function randomNickname(random = Math.random) {
+  return names[Math.floor(random() * names.length)] + ' #' + (10 + Math.floor(random() * 90));
+}
+
+export function shiftIdAt(now = Date.now()) {
+  return Math.floor(now / 60_000);
+}
 
 function uuid() {
   // getRandomValues also works when testing a phone against a local HTTP server.
@@ -74,7 +80,20 @@ function unwrap({ data, error }) {
 
 export function createBackend({ getClient = getSupabaseClient, storage = browserStorage() } = {}) {
   const db = records(storage);
-  if (!db.read(PLAYER)?.key) db.write(PLAYER, { key: uuid(), id: null, nickname: nickname(), edited: false });
+  if (!db.read(PLAYER)?.key) {
+    const previous = db.read('fasterlah-profile');
+    const guestKey = uuid();
+    const ownerId = previous?.id && previous.id !== 'local' ? previous.id : null;
+    const player = { key: guestKey, id: ownerId, nickname: previous?.nickname || randomNickname(), edited: false };
+    // A previous release kept one array of runs under the saved player profile.
+    const pending = db.read('fasterlah-pending-runs');
+    if (previous && Array.isArray(pending)) {
+      for (const row of pending) {
+        if (row?.run_key) db.write(RUN + row.run_key, { ownerId, guestKey, row });
+      }
+    }
+    db.write(PLAYER, player);
+  }
   const listeners = new Set();
   let syncing;
   let requested = false;
@@ -97,7 +116,7 @@ export function createBackend({ getClient = getSupabaseClient, storage = browser
     if (session) return session.user;
     let player = db.read(PLAYER);
     if (player.id || db.read(OWNER + player.key)) {
-      player = { key: uuid(), id: null, nickname: nickname(), edited: false };
+      player = { key: uuid(), id: null, nickname: randomNickname(), edited: false };
       publish(player);
     }
     return unwrap(await client.auth.signInAnonymously({
@@ -119,7 +138,7 @@ export function createBackend({ getClient = getSupabaseClient, storage = browser
     const current = db.read(PLAYER);
     const samePlayer = current.id === user.id || (!current.id && current.key === guestKey);
     const chosen = (samePlayer && current.edited ? current.nickname : remote?.nickname)
-      || (samePlayer ? current.nickname : nickname());
+      || (samePlayer ? current.nickname : randomNickname());
     if (!remote || remote.nickname !== chosen) {
       unwrap(await client.from('profiles').upsert({ id: user.id, nickname: chosen }, { onConflict: 'id' }));
     }
@@ -192,7 +211,7 @@ export function createBackend({ getClient = getSupabaseClient, storage = browser
           drinks_served: shift.drinksServed,
           perfect_count: shift.perfectCount,
           best_combo: shift.bestCombo,
-          shift_id: Math.floor(shift.startedAt / 60_000),
+          shift_id: shiftIdAt(shift.startedAt),
         },
       });
       await init();
@@ -203,7 +222,7 @@ export function createBackend({ getClient = getSupabaseClient, storage = browser
       if (!client) throw new Error('Leaderboard offline');
       const table = period === 'all' ? 'all_time_leaderboard' : 'weekly_leaderboard';
       return unwrap(await client.from(table).select('user_id,nickname,score')
-        .order('score', { ascending: false }).order('user_id').limit(20));
+        .order('score', { ascending: false }).order('created_at').order('user_id').limit(20));
     },
     hasPending() {
       return db.read(PLAYER).edited || !db.read(PLAYER).id || db.runs().length > 0;
