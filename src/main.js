@@ -1,7 +1,7 @@
 import './styles.css'
 import {createShift, emptyCup, orderName, patienceLeft} from './engine.js'
 import {buildLayout} from './layout.js'
-import {animatePour,showCup,wireStation} from './station.js'
+import {demoPour,showCup,wireStation} from './station.js'
 import {icon} from './icons.js'
 import {backend} from './backend.js'
 import {installScoreboard} from './scoreboard.js'
@@ -18,22 +18,20 @@ const previewOrders = [
 ]
 const faces = ['👨🏻‍🦳','👩🏽','👨🏻‍💼','👵🏻','👩🏻‍💼','👨🏾']
 const guide = '<table class="guide-table"><tbody><tr><th>Order</th><th>Use</th></tr><tr><td>Kopi / Teh</td><td>Coffee / tea</td></tr><tr><td>O / C</td><td>No milk / evaporated</td></tr><tr><td>No milk word</td><td>Condensed milk</td></tr><tr><td>Kosong / Siew Dai</td><td>0 / 1 spoon</td></tr><tr><td>Normal / Ga Dai</td><td>2 / 3 spoons</td></tr><tr><td>Peng</td><td>Add ice</td></tr></tbody></table>'
-const directions = '<ol><li>Read the first customer’s order.</li><li>Tap the Kopi or Teh pot. Choose the milk.</li><li>Drag the sugar jar’s spoon onto the cup once per spoon. Tap Ice for peng.</li><li>Swipe the cup up to serve. Use Bin to start the cup over.</li></ol>'
-const hint = 'Drag sugar into the cup. Swipe up to serve.'
+const directions = '<ol><li>Read the first customer’s order.</li><li>Drag a Kopi or Teh pot over the cup and pour. Tap a milk tin.</li><li>Drag the sugar jar’s spoon onto the cup once per spoon. Tap Ice for peng.</li><li>Swipe the cup up to serve. Use Bin to start the cup over.</li></ol>'
+const hint = 'Drag a pot to pour. Swipe the cup up to serve.'
 let game
 let demoBeat = -1
+let demoStart = Date.now()
 let queueKey = ''
 let noticeUntil = 0
-const mobileOrder = document.createElement('div')
-mobileOrder.className = 'current-mobile'
-mobileOrder.hidden = true
-$('.station .panel-head').after(mobileOrder)
 function say(text) {
   $('#station-hint').textContent = text
   $('#announcement').textContent = text
   noticeUntil = Date.now() + 2900
 }
 function openDialog(title, content) {
+  dialog.dataset.view = title === 'Shift over!' ? 'result' : ''
   $('#dialog-title').textContent = title
   $('#dialog-content').innerHTML = content
   if (!dialog.open) dialog.showModal()
@@ -56,29 +54,26 @@ function renderQueue(customers, now, demo) {
   if (key !== queueKey) {
     queueKey = key
     tickets.innerHTML = customers.map((customer,i)=>`<li><span class="portrait" aria-hidden="true">${faces[(customer.id-1)%faces.length]}</span><div><span class="ticket-label">${i ? 'WAITING' : 'UP FIRST'}</span><p class="order-name">${orderName(customer.order)}</p><div class="patience"><i></i></div></div></li>`).join('')
-    $('#queue-count').textContent = customers.length + ' / 3'
-    if (customers[0]) mobileOrder.innerHTML = '<small>UP FIRST</small><span>' + orderName(customers[0].order) + '</span><div class="patience"><i></i></div>'
   }
   Array.from(tickets.querySelectorAll('.patience i')).forEach((bar,i)=>{
     const remaining = demo ? .72 + i*.08 : patienceLeft(customers[i],now)
     bar.style.transform = 'scaleX(' + remaining + ')'
     bar.style.background = remaining < .28 ? '#bb492c' : ''
-    if (!i && mobileOrder.querySelector('i')) mobileOrder.querySelector('i').style.cssText = bar.style.cssText
   })
 }
 function demo(now) {
-  const beat = Math.floor(now/1000) % 7
+  const beat = Math.floor((now-demoStart)/900) % 6
   if (demoBeat === beat) return
   demoBeat = beat
   const cup = emptyCup()
-  if (beat !== 6) {
+  if (beat !== 5) {
     cup.base = 'kopi'
-    if (beat === 0) animatePour()
+    if (beat === 0 && $('#cup img').naturalWidth) demoPour('kopi')
     if (beat >= 1) cup.milk = 'none'
     if (beat >= 2) cup.sugar = 1
   }
   showCup(cup,true)
-  renderQueue(previewOrders.map((order,i)=>({id:i+1,order})),now,true)
+  renderQueue(previewOrders.slice(0,1).map((order,i)=>({id:i+1,order})),now,true)
 }
 function update(now) {
   $('#time').textContent = Math.max(0,Math.ceil((game.endsAt-now)/1000)) + 's'
@@ -94,10 +89,9 @@ function endShift() {
   document.body.classList.remove('playing')
   $('#hero').hidden = false
   $('#shift-bar').hidden = true
-  mobileOrder.hidden = true
-  $('#stage-state').innerHTML = '<i class="lamp"></i> DEMO'
   demoBeat = -1
-  demo(Date.now())
+  demoStart = Date.now()
+  demo(demoStart)
   openDialog('Shift over!',`<div class="score-number">${finished.score.toLocaleString()}</div><span class="score-label">Final score</span><div class="results-grid"><div><b>${finished.drinksServed}</b>Drinks served</div><div><b>×${finished.bestCombo}</b>Best combo</div></div><div class="dialog-actions"><button id="again" class="primary">Play again ${icon('arrow')}</button><button id="share" class="secondary">Share score</button></div><p id="share-status" role="status"></p>`)
   $('#again').onclick = start
   $('#share').onclick = async () => {
@@ -119,6 +113,7 @@ function events(list) {
   }
 }
 function start() {
+  cancelDrag()
   if (dialog.open) closeDialog()
   const now = Date.now()
   game = createShift({now})
@@ -126,8 +121,6 @@ function start() {
   document.body.classList.add('playing')
   $('#hero').hidden = true
   $('#shift-bar').hidden = false
-  mobileOrder.hidden = false
-  $('#stage-state').innerHTML = '<i class="lamp"></i> ON SHIFT'
   say('First order up! ' + orderName(game.queue[0].order))
   update(now)
   window.scrollTo(0,0)
@@ -140,7 +133,7 @@ function takeAction(key) {
   else {
     events(game.tick(now))
     if (!game) return
-    if (key === 'kopi' || key === 'teh') {game.pour(key); animatePour()}
+    if (key === 'kopi' || key === 'teh') {game.pour(key)}
     else if (['condensed','evaporated','none'].includes(key)) game.setMilk(key)
     else if (key === 'sugar') game.addSugar()
     else if (key === 'ice') game.ice()
@@ -154,6 +147,9 @@ installScoreboard({openDialog,backend})
 void backend.init().catch(()=>{})
 $('#start').onclick = start
 demo(Date.now())
+Promise.all([$('#cup img'), $('[data-action=kopi] img')].map(img => img.decode())).then(() => {
+  if (!game) { demoStart = Date.now(); demoBeat = -1; demo(demoStart) }
+}).catch(()=>{})
 setInterval(()=>{
   const now = Date.now()
   if (game) {events(game.tick(now));if (game) update(now)}

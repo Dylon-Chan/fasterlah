@@ -51,3 +51,4 @@
 @media (prefers-reduced-motion: reduce) {
   .over-cup .pour-vapour { animation: none; opacity: 0; }
 }
+.station:has(.pot-effects.over-cup) #cup img { visibility: hidden; }
