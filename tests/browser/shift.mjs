@@ -74,6 +74,8 @@ async function playShift(options) {
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
+    // Use the real shared-shift generator with two known consecutive customer tickets.
+    await page.clock.setFixedTime(new Date('2026-12-10T13:34:00Z'));
     const failures = [];
     page.on('pageerror', (error) => failures.push(error.message));
     page.on('response', (response) => {
@@ -95,6 +97,15 @@ async function playShift(options) {
       const from = await center(cup);
       await drag(page, touch, from, { x: from.x, y: from.y - 90 });
     };
+    const makeAndServe = async (ticket) => {
+      const recipe = readOrder(ticket);
+      await activate(prop(recipe.base));
+      if (recipe.milk !== 'none') await activate(prop(recipe.milk));
+      for (let spoon = 0; spoon < recipe.sugar; spoon++) await addSugar();
+      if (recipe.iced) await activate(prop('ice'));
+      await serve();
+    };
+    const score = async () => parseInt((await page.locator('#points').innerText()).replaceAll(',', ''), 10);
     await page.goto(server.resolvedUrls.local[0]);
     await page.getByRole('button', { name: 'Start Shift' }).waitFor();
     await checkLayout(page);
@@ -121,12 +132,18 @@ async function playShift(options) {
     assert.match(await page.locator('#cup-count').innerText(), /\b0\b/);
     assert.deepEqual(readOrder(await firstOrder.innerText()), order);
 
-    await activate(prop(order.base));
-    await activate(prop(order.milk));
-    for (let spoon = 0; spoon < order.sugar; spoon++) await addSugar();
-    if (order.iced) await activate(prop('ice'));
-    await serve();
-    await page.waitForFunction(() => Number(document.querySelector('#points')?.textContent.match(/\d+/)?.[0]) > 0);
+    const blackTicket = await firstOrder.locator('.order-name').innerText();
+    assert.equal(blackTicket, 'Kopi O Siew Dai Peng');
+    await makeAndServe(blackTicket);
+    assert.equal(await page.locator('#strikes').innerText(), '0/3 strikes', 'O without using any milk control should be correct');
+    const firstScore = await score();
+    assert.ok(firstScore > 0, 'Serving black kopi should award points');
+
+    const milkTicket = await firstOrder.locator('.order-name').innerText();
+    assert.equal(milkTicket, 'Kopi Ga Dai');
+    await makeAndServe(milkTicket);
+    assert.equal(await page.locator('#strikes').innerText(), '0/3 strikes');
+    assert.ok(await score() > firstScore, 'The next customer should receive kopi with condensed milk');
     await checkLayout(page);
 
     for (let strike = 0; strike < 3; strike++) {

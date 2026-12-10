@@ -87,13 +87,14 @@ test('global ticker shares the ten newest events and gives late joiners a replay
   const {live:a} = actor(bus,'a',time), {live:b} = actor(bus,'b',time);
   try {
     await a.connect(); a.start(2);
-    for(let n=1;n<=9;n++) {
+    for(let n=1;n<=10;n++) {
       time.value+=1000;
       a.serve({type:'correct',order:drink,elapsedMs:2100,combo:n},{score:188*n});
     }
-    a.serve({type:'wrong',order:drink},{score:1692});
+    a.serve({type:'wrong',order:drink},{score:1880});
     assert.equal(a.state().ticker.length,10);
-    assert.ok(a.state().ticker.some(e=>e.text.includes('×5 combo!')));
+    assert.ok(a.state().ticker.some(e=>e.text === 'Uncle a served 5 drinks in a row!'));
+    assert.ok(a.state().ticker.some(e=>e.text === 'Uncle a served 10 drinks in a row!'));
     await b.connect();
     await new Promise(resolve=>setTimeout(resolve,500));
     assert.deepEqual(b.state().ticker,a.state().ticker);
@@ -103,6 +104,22 @@ test('global ticker shares the ten newest events and gives late joiners a replay
     assert.equal(b.state().ticker.length,10);
     assert.equal(b.state().ticker[0].text,'Uncle a served Kopi C Siew Dai Peng in 0.9s 🔥');
   } finally { a.destroy(); b.destroy(); }
+});
+
+test('all clients give equal scores a shared place in the same order', async () => {
+  const bus = realtime(), time = {value:120_000};
+  const players = ['c','b','a'].map(id => actor(bus,id,time).live);
+  try {
+    await Promise.all(players.map(player => player.connect()));
+    for (const player of players) player.start(2);
+    const serve = {type:'correct', order:drink, elapsedMs:1500, combo:1};
+    players[1].serve(serve, {score:190});
+    players[2].serve(serve, {score:190});
+    for (const player of players) {
+      const places = player.state().ranking.map(({id, score, place}) => [id, score, place]);
+      assert.deepEqual(places, [['a',190,1], ['b',190,1], ['c',0,3]]);
+    }
+  } finally { for (const player of players) player.destroy(); }
 });
 
 test('bad incoming payloads stay out of a ranking and ticker; leaving disposes channels', async () => {

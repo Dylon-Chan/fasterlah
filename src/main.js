@@ -7,6 +7,7 @@ import {pourSugar} from './sugar-motion.js'
 import {icon} from './icons.js'
 import {installSound} from './sound.js'
 import {installFooter} from './footer.js'
+import {clearRulesHash,installRules} from './rules.js'
 import {backend,getSupabaseClient,shiftIdAt} from './backend.js'
 import {createLive,seededRandom} from './live.js'
 import {installShiftBoard} from './shift-board.js'
@@ -21,8 +22,6 @@ dialog.setAttribute('aria-labelledby','dialog-title')
 const tickets = $('#customers')
 const demoCustomer = {id:1, order:{base:'kopi',milk:'evaporated',sugar:1,iced:true}}
 const faces = ['👨🏻‍🦳','👩🏽','👨🏻‍💼','👵🏻','👩🏻‍💼','👨🏾']
-const guide = '<table class="guide-table"><tbody><tr><th>Order</th><th>Use</th></tr><tr><td>Kopi / Teh</td><td>Coffee / tea</td></tr><tr><td>O / C</td><td>No milk / evaporated</td></tr><tr><td>No milk word</td><td>Condensed milk</td></tr><tr><td>Kosong / Siew Dai</td><td>0 / 1 spoon</td></tr><tr><td>Normal / Ga Dai</td><td>2 / 3 spoons</td></tr><tr><td>Peng</td><td>Add ice</td></tr></tbody></table>'
-const directions = '<ol><li>Read the first customer’s order.</li><li>Drag a Kopi or Teh pot over the cup. Pour condensed or evaporated milk the same way, or choose No milk for O.</li><li>Drag the spoon into the cup once per spoonful. For peng, drag ice from the bucket and let go over the cup.</li><li>Swipe the cup up to serve. Use Bin for a fresh cup.</li></ol>'
 const hint = 'Drag a pot to pour. Swipe the cup up to serve.'
 let game
 let demoBeat = -1
@@ -34,8 +33,9 @@ function say(text) {
   $('#announcement').textContent = text
   noticeUntil = Date.now() + 2900
 }
-function openDialog(title, content) {
-  dialog.dataset.view = title === 'Shift over!' ? 'result' : ''
+function openDialog(title, content, view = '') {
+  if (view !== 'rules') clearRulesHash()
+  dialog.dataset.view = title === 'Shift over!' ? 'result' : view
   $('#dialog-title').textContent = title
   $('#dialog-content').innerHTML = content
   if (!dialog.open) dialog.showModal()
@@ -46,12 +46,7 @@ dialog.addEventListener('click', e => { if (e.target === dialog && !e.target.clo
   const box = dialog.getBoundingClientRect()
   if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) closeDialog()
 } })
-document.addEventListener('click', event => {
-  const target = event.target.closest('[data-modal]')
-  if (!target) return
-  if (target.dataset.modal === 'help') openDialog('How to play', directions + '<div class="dialog-actions"><button class="secondary" data-modal="guide">Drink guide</button></div>')
-  if (target.dataset.modal === 'guide') openDialog('Drink guide',guide)
-})
+installRules(dialog, openDialog)
 
 function renderQueue(customers, now, demo) {
   const key = (demo ? 'demo' : 'shift') + customers.map(c=>c.id).join('-')
@@ -78,7 +73,7 @@ function demo(now) {
   const cup = emptyCup()
   if (beat >= 1 && beat < 10) {
     cup.base = order.base
-    if (beat >= 3) { cup.milk = order.milk; cup.milkPoured = true }
+    if (beat >= 3) cup.milk = order.milk
     if (beat >= 5) cup.sugar = order.sugar
     if (beat >= 7) cup.iced = order.iced
   }
@@ -92,7 +87,7 @@ function update(now) {
   renderQueue(game.queue,now,false)
   showCup(game.cup)
 }
-function endShift() {
+function endShift(reason, lastCorrection) {
   live.finish()
   cancelDrag()
   const finished = game
@@ -103,7 +98,8 @@ function endShift() {
   demoBeat = -1
   demoStart = Date.now()
   demo(demoStart)
-  openDialog('Shift over!',`<div class="score-number">${finished.score.toLocaleString()}</div><span class="score-label">Final score</span><div class="results-grid"><div><b>${finished.drinksServed}</b>Drinks served</div><div><b>×${finished.bestCombo}</b>Best combo</div></div><div class="dialog-actions"><button id="again" class="primary">Play again ${icon('arrow')}</button><button id="share" class="secondary">Share score</button></div><p id="share-status" role="status"></p>`)
+  openDialog('Shift over!',`<p id="shift-ending"></p><div class="score-number">${finished.score.toLocaleString()}</div><span class="score-label">Final score</span><div class="results-grid"><div><b>${finished.drinksServed}</b>Drinks served</div><div><b>${finished.bestCombo}</b>Best streak</div></div><div class="dialog-actions"><button id="again" class="primary">Play again ${icon('arrow')}</button><button id="share" class="secondary">Share score</button></div><p id="share-status" role="status"></p>`)
+  $('#shift-ending').textContent = reason === 'time' ? 'Time’s up. Your 90 seconds are over.' : ['3 strikes.', lastCorrection].filter(Boolean).join(' ')
   $('#again').onclick = start
   $('#share').onclick = async () => {
     const url = location.origin + location.pathname
@@ -117,12 +113,14 @@ function endShift() {
   document.dispatchEvent(new CustomEvent('shift:end',{detail:finished}))
 }
 function events(list) {
+  let lastCorrection
   for (const event of list) {
+    if (event.type === 'wrong' || event.type === 'timeout') lastCorrection = event.line
     if (event.type === 'timeout') cancelDrag()
     if (event.type === 'correct' || event.type === 'wrong') live.serve(event,game)
-    say(event.type === 'correct' ? event.line + ' +' + event.points + ' · ×' + event.combo + ' combo' : event.line)
+    say(event.type === 'correct' ? event.line + ' +' + event.points + ' · ×' + event.multiplier + ' points · ' + event.combo + ' in a row' : event.line)
     if (['wrong','correct','timeout'].includes(event.type)) document.dispatchEvent(new CustomEvent('shift:serve',{detail:{event,game}}))
-    if (event.type === 'over') endShift()
+    if (event.type === 'over') endShift(event.reason, lastCorrection)
   }
 }
 function start() {

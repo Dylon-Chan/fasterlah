@@ -144,9 +144,6 @@ dialog::backdrop { background: #10291f9c; }
 #dialog-content { padding: 18px 20px; font-size: 14px; line-height: 1.5; }
 #dialog-content ol { padding-left: 22px; }
 #dialog-content li+li { margin-top: 6px; }
-.guide-table { width: 100%; border-collapse: collapse; }
-.guide-table th,.guide-table td { border-bottom: 1px solid var(--rule); padding: 5px; text-align: left; }
-.guide-table th { background: #ebe9d4; }
 .dialog-actions,.board-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
 .secondary { border: 1px solid var(--ink); border-radius: 5px; min-height: 44px; padding: 0 12px; background: var(--cream); }
 .board-tabs { margin: 0 0 12px; }
