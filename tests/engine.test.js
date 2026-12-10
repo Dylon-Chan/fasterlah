@@ -34,19 +34,51 @@ test('each new cup is separate and starts hot with no milk or sugar', () => {
   assert.deepEqual(emptyCup(), { base: null, milk: 'none', sugar: 0, iced: false });
 });
 
-test('remembers a milk pour before or after the base and clears it with a fresh cup', () => {
+test('the first tin stays in the cup even if another tin or no milk is selected', () => {
+  for (const first of ['condensed', 'evaporated']) {
+    const shift = createShift({ now: 0 });
+    shift.setMilk('none');
+    shift.setMilk(first);
+    shift.pour('teh');
+    shift.ice();
+    for (const attempted of ['condensed', 'evaporated', 'none']) {
+      shift.setMilk(attempted);
+      assert.deepEqual(shift.cup, { base: 'teh', milk: first, sugar: 0, iced: true });
+    }
+  }
+});
+
+test('binning wrong milk keeps the same ticket and streak and allows the correct tin', () => {
   const shift = createShift({ now: 0 });
-  shift.setMilk('condensed');
+  buildOrder(shift);
+  shift.serve(0);
+  const customer = shift.queue[0];
+  customer.order = { base: 'teh', milk: 'evaporated', sugar: 0, iced: false };
   shift.pour('teh');
-  shift.ice();
-  assert.deepEqual(shift.cup, { base: 'teh', milk: 'condensed', sugar: 0, iced: true });
+  shift.setMilk('condensed');
   shift.setMilk('evaporated');
-  assert.equal(shift.cup.milk, 'evaporated');
-  shift.setMilk('none');
-  assert.equal(shift.cup.milk, 'none');
-  assert.equal(shift.cup.iced, true);
+  assert.equal(shift.cup.milk, 'condensed');
   shift.bin();
   assert.deepEqual(shift.cup, emptyCup());
+  assert.equal(shift.queue[0], customer);
+  assert.equal(shift.strikes, 0);
+  assert.equal(shift.score, 200);
+  assert.equal(shift.combo, 1);
+  buildOrder(shift);
+  assert.equal(shift.serve(0)[0].points, 400);
+});
+
+test('serving and patience expiry each allow a fresh milk choice', () => {
+  const shift = createShift({ now: 0 });
+  shift.setMilk('condensed');
+  assert.equal(shift.serve(0)[0].type, 'wrong');
+  assert.equal(shift.cup.milk, 'none');
+  shift.setMilk('evaporated');
+  assert.equal(shift.cup.milk, 'evaporated');
+  assert.equal(shift.tick(shift.queue[0].expiresAt)[0].type, 'timeout');
+  assert.equal(shift.cup.milk, 'none');
+  shift.setMilk('condensed');
+  assert.equal(shift.cup.milk, 'condensed');
 });
 
 test('patience is a clamped fraction of the customer’s original window', () => {
