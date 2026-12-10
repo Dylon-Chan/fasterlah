@@ -1,7 +1,11 @@
 import './pour.css'
 
-const pots = ['kopi', 'teh']
-const actions = ['condensed', 'evaporated', 'none', 'ice']
+const pourOrigins = {
+  kopi: {x:.06, y:.22},
+  teh: {x:.08, y:.35},
+  condensed: {x:.08, y:.16},
+  evaporated: {x:.08, y:.16}
+}
 let activePour
 
 export function showCup(cup, demo = false) {
@@ -63,19 +67,24 @@ function liftPot(key) {
     layer.append(node)
     return node
   }
-  const spout = key === 'kopi' ? {x:.06, y:.22} : {x:.08, y:.35}
+  const spout = pourOrigins[key]
   const rimX = cup.x + cup.width * .47
   const rimY = cup.y + cup.height * .18
   const streamX = rimX - cup.width * .09
   const streamY = rimY - Math.min(48, Math.max(24, pot.height * .48))
-  const cover = piece('img', 'pour-cup-cover', cup.x, cup.y, cup.width, cup.height)
-  cover.src = '/art/cup-empty.webp'
-  cover.alt = ''
-  piece('i', 'pour-liquid', rimX - cup.width * .23, rimY - cup.height * .09, cup.width * .46, cup.height * .17)
+  const milk = key === 'condensed' || key === 'evaporated'
+  if (milk) {
+    piece('i', 'milk-swirl', rimX-cup.width*.14, rimY-cup.height*.035, cup.width*.28, cup.height*.07)
+  } else {
+    const cover = piece('img', 'pour-cup-cover', cup.x, cup.y, cup.width, cup.height)
+    cover.src = '/art/cup-empty.webp'
+    cover.alt = ''
+    piece('i', 'pour-liquid', rimX - cup.width * .23, rimY - cup.height * .09, cup.width * .46, cup.height * .17)
+    const steam = piece('span', 'pour-vapour', rimX - 10, rimY - 19, 24, 18)
+    steam.textContent = '∿ ∿'
+  }
   const stream = piece('i', 'pot-stream', streamX, streamY, Math.max(3, pot.width * .048), Math.hypot(rimX-streamX, rimY-streamY))
   stream.style.rotate = -Math.atan2(rimX-streamX, rimY-streamY) + 'rad'
-  const steam = piece('span', 'pour-vapour', rimX - 10, rimY - 19, 24, 18)
-  steam.textContent = '∿ ∿'
   const sprite = piece('img', 'pour-pot', pot.x, pot.y, pot.width, pot.height)
   sprite.src = original.currentSrc || original.src
   sprite.alt = ''
@@ -184,7 +193,7 @@ export function wireStation({action, isPlaying, help}) {
     }
     gesture.inside = inside
   }
-  for (const key of pots) {
+  for (const key of Object.keys(pourOrigins)) {
     const target = document.querySelector('[data-action="' + key + '"]')
     target.onpointerdown = event => {
       if (!isPlaying() || !event.isPrimary || event.button !== 0) return
@@ -206,7 +215,7 @@ export function wireStation({action, isPlaying, help}) {
           commitPot(gesture)
         } else {
           clearPour()
-          help('Hold the pot over the cup to pour.')
+          help('Hold it over the cup to pour.')
         }
       }
       releasePot()
@@ -255,10 +264,9 @@ export function wireStation({action, isPlaying, help}) {
       else if (!isPlaying()) help('Start a shift to take the counter.')
     })
   }
-  document.querySelectorAll('[data-action]').forEach(button => {
-    const key = button.dataset.action
-    if (key !== 'sugar' && actions.includes(key)) button.onclick = () => action(key)
-  })
-  document.querySelector('#bin').onclick = () => { abandonPot(); action('bin') }
+  for (const key of ['none', 'ice']) {
+    document.querySelector('[data-action="' + key + '"]').onclick = () => action(key)
+  }
+  document.querySelector('#bin').onclick = () => { abandonPot(); cancel(); action('bin') }
   return () => { abandonPot(); cancel() }
 }

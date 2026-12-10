@@ -1,10 +1,10 @@
-[data-action="kopi"], [data-action="teh"] {
+:is([data-action="kopi"], [data-action="teh"], [data-action="condensed"], [data-action="evaporated"]) {
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   cursor: grab;
 }
-[data-action="kopi"]:active, [data-action="teh"]:active { cursor: grabbing; }
+:is([data-action="kopi"], [data-action="teh"], [data-action="condensed"], [data-action="evaporated"]):active { cursor: grabbing; }
 .pot-lifted img { visibility: hidden; }
 .pot-effects {
   position: absolute;
@@ -15,6 +15,8 @@
   --brew: #59311d;
 }
 .pot-effects[data-base="teh"] { --brew: #a6602b; }
+.pot-effects[data-base="condensed"] { --brew: #ffdf8e; --highlight: #fff4c7; }
+.pot-effects[data-base="evaporated"] { --brew: #f8ebce; --highlight: #fff9ed; }
 .pot-effects > * { position: absolute; display: block; margin: 0; }
 .pot-effects img { max-width: none; object-fit: fill; }
 .pour-pot { will-change: transform; filter: drop-shadow(1px 3px 2px #2c291d45); }
@@ -27,9 +29,19 @@
   transform-origin: 50% 90%;
 }
 .pot-stream {
-  background: linear-gradient(90deg, var(--brew) 55%, #c3894a 100%);
+  background: linear-gradient(90deg, var(--brew) 55%, var(--highlight, #c3894a) 100%);
   border-radius: 45%;
   transform-origin: center top;
+}
+.pot-effects:is([data-base="condensed"], [data-base="evaporated"]) .pot-stream {
+  box-shadow: 0 0 0 1px #997a445f;
+}
+.milk-swirl { opacity: 0; border: 1.5px solid var(--brew); border-left-color: transparent; border-radius: 50%; }
+.over-cup .milk-swirl { animation: milk-swirl 450ms var(--approach) linear both; }
+@keyframes milk-swirl {
+  0%, 12% { opacity: 0; transform: scale(.2); }
+  50% { opacity: .9; }
+  100% { opacity: 0; transform: scale(1.1); }
 }
 .pour-vapour { color: #fff9de; font: bold 15px/1 Georgia,serif; text-shadow: 0 1px 2px #6d5a40; }
 .over-cup .pot-stream { animation: kettle-stream 470ms var(--approach) linear both; }
@@ -51,4 +63,4 @@
 @media (prefers-reduced-motion: reduce) {
   .over-cup .pour-vapour { animation: none; opacity: 0; }
 }
-.station:has(.pot-effects.over-cup) #cup img { visibility: hidden; }
+.station:has(.pot-effects.over-cup:is([data-base="kopi"],[data-base="teh"])) #cup img { visibility: hidden; }
