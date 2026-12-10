@@ -11,6 +11,7 @@ try {
   browser = await chromium.launch()
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   page.setDefaultTimeout(5000)
+  await page.clock.setFixedTime(new Date('2026-12-10T12:17:00Z'))
   await page.addInitScript(() => {
     window.feedback = {pours:0, notes:0, pulses:[]}
     for (const [prototype, counter] of [[AudioBufferSourceNode.prototype, 'pours'], [OscillatorNode.prototype, 'notes']]) {
@@ -34,10 +35,12 @@ try {
   const text = await page.locator('#customers .order-name').first().innerText()
   await prop(/^kopi/i.test(text) ? 'kopi' : 'teh').tap()
   assert.equal((await state()).pours, 1)
-  await prop('condensed').tap()
+  assert.equal(text, 'Teh C Siew Dai Peng')
+  await prop('evaporated').tap()
   assert.equal((await state()).pours, 2)
-  if (/\bO\b/i.test(text)) await prop('none').tap()
-  if (/\bC\b/i.test(text)) await prop('evaporated').tap()
+  const blockedTin = await prop('condensed').boundingBox()
+  await page.touchscreen.tap(blockedTin.x + blockedTin.width/2, blockedTin.y + blockedTin.height/2)
+  assert.equal((await state()).pours, 2, 'A locked tin makes no pour sound')
   const spoons = /kosong/i.test(text) ? 0 : /siew dai/i.test(text) ? 1 : /ga dai/i.test(text) ? 3 : 2
   for (let i=0; i<spoons; i++) await prop('sugar').press('Enter')
   if (/peng/i.test(text)) await prop('ice').tap()

@@ -11,7 +11,6 @@ const paths = {
   up: '<path d="M12 20V4m-6 6 6-6 6 6"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
   book:'<path d="M3 4c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2Zm9 2v14"/>',
-  no:'<circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/>',
   shop:'<path d="M3 11h18l-2-7H5Zm1 0v9h16v-9M8 4l-1 7m5-7v7m4-7 1 7M8 20v-6h5v6"/>',
   sound:'<path d="M3 9h4l5-5v16l-5-5H3Zm12-1q4 4 0 8m3-11q7 7 0 14"/>',
   mute:'<path d="M3 9h4l5-5v16l-5-5H3Zm13 0 5 6m0-6-5 6"/>',

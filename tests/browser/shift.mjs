@@ -146,7 +146,14 @@ async function playShift(options) {
     assert.ok(await score() > firstScore, 'The next customer should receive kopi with condensed milk');
     await checkLayout(page);
 
-    for (let strike = 0; strike < 3; strike++) {
+    assert.equal(await firstOrder.locator('.order-name').innerText(), 'Teh C Kosong Peng');
+    await activate(prop('teh'));
+    await activate(prop('condensed'));
+    await activate(prop('ice'));
+    await serve();
+    assert.equal(await page.locator('#strikes').innerText(), '1/3 strikes');
+    assert.equal(await page.locator('.cup-reaction').innerText(), 'Aiyo, I want evaporated milk leh!');
+    for (let strike = 1; strike < 3; strike++) {
       const next = readOrder(await firstOrder.innerText());
       await activate(prop(next.base === 'teh' ? 'kopi' : 'teh'));
       await serve();

@@ -25,6 +25,7 @@ export function showCup(cup, demo = false) {
   document.querySelector('#recipe').textContent = ingredients.join(' · ') || (cup.sugar ? 'Sugar only' : 'Cup is empty')
   for (const button of document.querySelectorAll('[data-action]')) {
     const action = button.dataset.action
+    if (action === 'condensed' || action === 'evaporated') button.disabled = !demo && cup.milk !== 'none'
     const selected = [cup.base,cup.milk,cup.iced ? 'ice' : null].includes(action)
     button.classList.toggle('active', selected)
     if (['sugar', 'ice'].includes(action) === false) button.setAttribute('aria-pressed', String(selected))
@@ -243,7 +244,7 @@ export function wireStation({action, isPlaying, help}) {
   for (const key of [...Object.keys(pourOrigins), 'ice']) {
     const target = document.querySelector('[data-action="' + key + '"]')
     target.onpointerdown = event => {
-      if (!isPlaying() || !event.isPrimary || event.button !== 0) return
+      if (target.disabled || !isPlaying() || !event.isPrimary || event.button !== 0) return
       abandonPot()
       cancel()
       target.setPointerCapture(event.pointerId)
@@ -269,9 +270,12 @@ export function wireStation({action, isPlaying, help}) {
       releasePot()
     }
     target.onpointercancel = target.onlostpointercapture = event => {
-      if (potDrag?.id === event.pointerId) abandonPot()
+      if (potDrag?.id !== event.pointerId) return
+      if (potDrag.committed) releasePot()
+      else abandonPot()
     }
     target.onclick = event => {
+      if (target.disabled) return
       if (!isPlaying()) { help('Start a shift to take the counter.'); return }
       if (event.detail === 0) { abandonPot(); cancel(); demoPour(key); commitPot({key}) }
     }
@@ -318,7 +322,6 @@ export function wireStation({action, isPlaying, help}) {
       else if (!isPlaying()) help('Start a shift to take the counter.')
     })
   }
-  document.querySelector('[data-action="none"]').onclick = () => { abandonPot(); action('none') }
   document.querySelector('#bin').onclick = () => { abandonPot(); cancel(); action('bin') }
   return () => { abandonPot(); cancel() }
 }

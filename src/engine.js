@@ -92,7 +92,7 @@ class Shift {
   }
 
   setMilk(milk) {
-    if (this.over || !MILKS.includes(milk)) return;
+    if (this.over || this.cup.milk !== 'none' || !MILKS.includes(milk)) return;
     this.cup.milk = milk;
   }
 
