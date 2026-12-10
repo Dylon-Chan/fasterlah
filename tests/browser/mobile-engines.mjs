@@ -25,11 +25,12 @@ async function center(locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-async function swipe(page, touch, from, to, { overTarget, cancel = false } = {}) {
+async function swipe(page, touch, from, to, { pickedUp, overTarget, cancel = false } = {}) {
   const previousScroll = await page.evaluate(() => [scrollX, scrollY]);
   if (touch) {
     const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
     await send('touchStart', [from]);
+    if (pickedUp) await pickedUp();
     for (let step = 1; step <= 6; step++) {
       await send('touchMove', [{ x: from.x + (to.x - from.x) * step / 6, y: from.y + (to.y - from.y) * step / 6 }]);
     }
@@ -39,6 +40,7 @@ async function swipe(page, touch, from, to, { overTarget, cancel = false } = {})
     // Playwright WebKit exposes trusted touch taps. Use its native mouse input for continuous pointer movement.
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
+    if (pickedUp) await pickedUp();
     await page.mouse.move(to.x, to.y, { steps: 6 });
     if (overTarget) await overTarget();
     await page.mouse.up();
@@ -131,6 +133,46 @@ async function checkIngredients(page, touch) {
   return empty;
 }
 
+async function addSpoon(page, touch) {
+  const sugar = page.locator('[data-action=sugar]');
+  await sugar.scrollIntoViewIfNeeded();
+  const from = await center(sugar);
+  const cup = await center(page.locator('#cup'));
+  const spoon = page.locator('.sugar-spoon');
+  const count = page.locator('#cup-count');
+  const pours = () => page.evaluate(() => window.stationActions.filter(key => key === 'sugar').length);
+
+  const before = await pours();
+  await swipe(page, touch, from, { x: 8, y: from.y - 30 });
+  if (touch) await swipe(page, touch, from, cup, { cancel: true });
+  assert.equal(await pours(), before);
+  assert.equal(await spoon.count(), 0);
+  assert.equal(await page.locator('.sugar-grains').count(), 0, 'An invalid drop cannot spill sugar');
+  assert.match(await count.innerText(), /^0 spoons$/);
+
+  let initial;
+  await swipe(page, touch, from, cup, {
+    pickedUp: async () => {
+      await spoon.waitFor();
+      await spoon.locator('img').evaluate(image => image.decode());
+      initial = await center(spoon);
+    },
+    overTarget: async () => {
+      const moved = await center(spoon);
+      assert.ok(Math.hypot(moved.x - initial.x, moved.y - initial.y) > 20, 'The spoon should follow the finger');
+      assert.equal(await page.locator('.sugar-grains').count(), 0, 'Keep the grains on the spoon until the drop');
+    },
+  });
+  await page.locator('.sugar-spoon.tipping').waitFor();
+  const grains = page.locator('.sugar-grains i');
+  assert.ok(await grains.count() > 1, 'The spoon should pour individual grains');
+  assert.equal(await grains.first().evaluate(el => getComputedStyle(el).animationName), 'sugar-fall');
+  assert.equal(await pours(), before + 1, 'One drop counts once');
+  assert.match(await count.innerText(), /^1 spoon$/);
+  await spoon.waitFor({ state: 'detached' });
+  assert.equal(await grains.count(), 0);
+}
+
 async function checkPhone(engine, device) {
   const browser = await engine.launch();
   try {
@@ -167,9 +209,7 @@ async function checkPhone(engine, device) {
     }
     const touch = engine === chromium ? await context.newCDPSession(page) : null;
     const emptyRim = await checkIngredients(page, touch);
-    await sugar.scrollIntoViewIfNeeded();
-    await swipe(page, touch, await center(sugar), await center(cup));
-    assert.match(await page.locator('#cup-count').innerText(), /\b1 spoon\b/);
+    await addSpoon(page, touch);
     await cup.scrollIntoViewIfNeeded();
     const start = await center(cup);
     await swipe(page, touch, start, { x: start.x, y: start.y - 85 });
@@ -177,6 +217,11 @@ async function checkPhone(engine, device) {
     assert.match(await page.locator('#cup-count').innerText(), /\b0 spoons\b/);
     assert.ok(parseInt(await page.locator('#points').innerText(), 10) > 0, 'The correctly built iced tea must score');
     assert.deepEqual(await rim(page, 'empty'), emptyRim, 'Serving clears the visible milk and floating ice');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await sugar.scrollIntoViewIfNeeded();
+    await swipe(page, touch, await center(sugar), await center(cup));
+    assert.match(await page.locator('#cup-count').innerText(), /^1 spoon$/);
+    assert.equal(await page.locator('.sugar-spoon, .sugar-grains').count(), 0, 'Reduced motion skips the pour animation');
     const pointers = await page.evaluate(() => window.stationPointers);
     assert.equal(pointers.kopi, 'touch');
     assert.equal(pointers.sugar, touch ? 'touch' : 'mouse');
