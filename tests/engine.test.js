@@ -31,7 +31,22 @@ test('generates the full menu with no condensed-milk kosong orders', () => {
 test('each new cup is separate and starts hot with zero sugar', () => {
   const cup = emptyCup();
   cup.sugar++;
-  assert.deepEqual(emptyCup(), { base: null, milk: 'condensed', sugar: 0, iced: false });
+  assert.deepEqual(emptyCup(), { base: null, milk: 'condensed', milkPoured: false, sugar: 0, iced: false });
+});
+
+test('remembers a milk pour before or after the base and clears it with a fresh cup', () => {
+  const shift = createShift({ now: 0 });
+  shift.setMilk('condensed');
+  shift.pour('teh');
+  shift.ice();
+  assert.deepEqual(shift.cup, { base: 'teh', milk: 'condensed', milkPoured: true, sugar: 0, iced: true });
+  shift.setMilk('evaporated');
+  assert.equal(shift.cup.milk, 'evaporated');
+  shift.setMilk('none');
+  assert.equal(shift.cup.milkPoured, false);
+  assert.equal(shift.cup.iced, true);
+  shift.bin();
+  assert.deepEqual(shift.cup, emptyCup());
 });
 
 test('patience is a clamped fraction of the customer’s original window', () => {
