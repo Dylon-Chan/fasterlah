@@ -25,18 +25,18 @@ function makePour(context) {
   return buffer
 }
 
-function pour(context, output, buffer) {
+function pour(context, output, buffer, milk = false) {
   const time = context.currentTime
   const water = context.createBufferSource()
   const filter = context.createBiquadFilter()
   const gain = context.createGain()
   water.buffer = buffer
   filter.type = 'bandpass'
-  filter.frequency.setValueAtTime(1050, time)
-  filter.frequency.exponentialRampToValueAtTime(2450, time + .41)
+  filter.frequency.setValueAtTime(milk ? 640 : 1050, time)
+  filter.frequency.exponentialRampToValueAtTime(milk ? 1400 : 2450, time + .41)
   filter.Q.value = .8
   gain.gain.setValueAtTime(.001, time)
-  gain.gain.linearRampToValueAtTime(.24, time + .04)
+  gain.gain.linearRampToValueAtTime(milk ? .17 : .24, time + .04)
   gain.gain.exponentialRampToValueAtTime(.001, time + buffer.duration)
   water.connect(filter).connect(gain).connect(output)
   water.onended = () => { water.disconnect(); filter.disconnect(); gain.disconnect() }
@@ -92,10 +92,11 @@ export function installSound() {
 
   document.addEventListener('station:action', ({detail}) => {
     if (muted || !output || document.hidden) return
-    if (detail === 'kopi' || detail === 'teh') {
+    const milk = detail === 'condensed' || detail === 'evaporated'
+    if (milk || detail === 'kopi' || detail === 'teh') {
       water ??= makePour(context)
-      pour(context, output, water)
-    } else if (['condensed','evaporated','none','sugar','ice'].includes(detail)) {
+      pour(context, output, water, milk)
+    } else if (['none','sugar','ice'].includes(detail)) {
       ring(context, output, 1410, context.currentTime, .12, .075)
       ring(context, output, 2780, context.currentTime + .008, .07, .035)
     }

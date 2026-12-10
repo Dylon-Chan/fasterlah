@@ -34,8 +34,10 @@ try {
   const text = await page.locator('#customers .order-name').first().innerText()
   await prop(/^kopi/i.test(text) ? 'kopi' : 'teh').tap()
   assert.equal((await state()).pours, 1)
-  await prop(/\bO\b/i.test(text) ? 'none' : /\bC\b/i.test(text) ? 'evaporated' : 'condensed').tap()
-  assert.equal((await state()).notes, 2)
+  await prop('condensed').tap()
+  assert.equal((await state()).pours, 2)
+  if (/\bO\b/i.test(text)) await prop('none').tap()
+  if (/\bC\b/i.test(text)) await prop('evaporated').tap()
   const spoons = /kosong/i.test(text) ? 0 : /siew dai/i.test(text) ? 1 : /ga dai/i.test(text) ? 3 : 2
   for (let i=0; i<spoons; i++) await prop('sugar').press('Enter')
   if (/peng/i.test(text)) await prop('ice').tap()
