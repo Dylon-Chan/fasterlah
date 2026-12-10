@@ -1,4 +1,5 @@
 import './pour.css'
+import { paintedBounds } from './sprite-bounds.js'
 
 const pourOrigins = {
   kopi: {x:.06, y:.22},
@@ -34,15 +35,6 @@ function clearPour() {
   activePour.source.classList.remove('pot-lifted')
   activePour.layer.remove()
   activePour = null
-}
-
-// Bounds of the painted sprite, excluding the space around an object-fit: contain image.
-function paintedBounds(img) {
-  const rect = img.getBoundingClientRect()
-  const ratio = img.naturalWidth / img.naturalHeight || 1
-  const width = Math.min(rect.width, rect.height * ratio)
-  const height = width / ratio
-  return { x: rect.x + (rect.width - width) / 2, y: rect.y + (rect.height - height) / 2, width, height }
 }
 
 function liftIngredient(key) {
