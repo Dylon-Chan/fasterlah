@@ -1,0 +1,38 @@
+.sugar-spoon,.sugar-grains {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9;
+}
+.sugar-spoon { left: 0; top: 0; }
+.spoon-tilt,.spoon-tilt img { display: block; width: 100%; height: 100%; }
+.spoon-tilt { position: relative; transform-origin: 82% 62%; transform: rotate(-7deg); filter: drop-shadow(1px 2px 1px #49351b55); }
+.spoon-tilt img { object-fit: fill; }
+.spoonful {
+  position: absolute;
+  left: 66%; top: 27%; width: 30%; height: 41%;
+  border: 1px solid #9c957e;
+  border-radius: 65% 70% 34% 38%;
+  background-color: #fffce6;
+  background-image: radial-gradient(#baae89 0 .6px, transparent .9px);
+  background-size: 3px 3px;
+}
+.sugar-spoon.tipping { transition: transform var(--approach) ease-out; }
+.tipping .spoon-tilt { animation: tip-sugar 390ms var(--approach) ease-in-out both; }
+.tipping .spoonful { transform-origin: right bottom; animation: empty-spoon 200ms calc(var(--approach) + 75ms) ease-in both; }
+.sugar-spoon.returning { transition: transform 170ms ease-in, opacity 170ms ease-in; opacity: 0; }
+.sugar-grains i { position: absolute; width: 3.5px; height: 3.5px; background: #fffef0; border: 1px solid #a69976; border-radius: 1px; animation: sugar-fall 220ms ease-in both; }
+.sugar-grains i:nth-child(3n) { width: 2.5px; height: 2.5px; }
+@keyframes tip-sugar {
+  0%,100% { transform: rotate(-7deg); }
+  30%,76% { transform: rotate(54deg); }
+}
+@keyframes empty-spoon {
+  from { transform: scale(1); }
+  to { transform: scale(.05); opacity: 0; }
+}
+@keyframes sugar-fall {
+  0% { transform: translate(0,0) scale(.5); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--dx),var(--fall)) rotate(var(--turn)); opacity: 0; }
+}
