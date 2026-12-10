@@ -48,6 +48,48 @@ test('the first tin stays in the cup even if another tin or no milk is selected'
   }
 });
 
+test('only the first valid base sticks, independently of when milk is poured', () => {
+  for (const first of ['kopi', 'teh']) {
+    for (const milkFirst of [true, false]) {
+      const shift = createShift({ now: 0 });
+      shift.pour('water');
+      assert.equal(shift.cup.base, null);
+      if (milkFirst) shift.setMilk('evaporated');
+      shift.pour(first);
+      if (!milkFirst) shift.setMilk('evaporated');
+      shift.pour(first === 'kopi' ? 'teh' : 'kopi');
+      shift.setMilk('condensed');
+      assert.equal(shift.cup.base, first);
+      assert.equal(shift.cup.milk, 'evaporated');
+    }
+  }
+});
+
+test('binning a wrong base preserves the ticket and score and allows a new base', () => {
+  const shift = createShift({ now: 0 });
+  buildOrder(shift);
+  shift.serve(0);
+  const customer = shift.queue[0];
+  shift.pour(customer.order.base === 'kopi' ? 'teh' : 'kopi');
+  shift.pour(customer.order.base);
+  assert.notEqual(shift.cup.base, customer.order.base);
+  shift.bin();
+  assert.equal(shift.cup.base, null);
+  assert.equal(shift.queue[0], customer);
+  assert.equal(shift.score, 200);
+  assert.equal(shift.combo, 1);
+  assert.equal(shift.strikes, 0);
+  buildOrder(shift);
+  assert.equal(shift.serve(0)[0].points, 400);
+  assert.equal(shift.cup.base, null);
+  shift.pour('teh');
+  assert.equal(shift.cup.base, 'teh');
+  assert.equal(shift.tick(shift.queue[0].expiresAt)[0].type, 'timeout');
+  assert.equal(shift.cup.base, null);
+  shift.pour('kopi');
+  assert.equal(shift.cup.base, 'kopi');
+});
+
 test('binning wrong milk keeps the same ticket and streak and allows the correct tin', () => {
   const shift = createShift({ now: 0 });
   buildOrder(shift);

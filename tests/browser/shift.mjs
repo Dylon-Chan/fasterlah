@@ -124,13 +124,20 @@ async function playShift(options) {
     await activate(coach);
     assert.equal(await page.locator('#onboarding').isVisible(), false);
     const order = readOrder(await firstOrder.innerText());
-    await activate(prop(order.base));
+    const wrongBase = order.base === 'kopi' ? 'teh' : 'kopi';
+    await activate(prop(wrongBase));
+    assert.equal(await prop('kopi').isDisabled(), true);
+    assert.equal(await prop('teh').isDisabled(), true);
     await addSugar();
     await capture('station');
     assert.match(await page.locator('#cup-count').innerText(), /\b1\b/);
     await activate(page.locator('#bin'));
     assert.match(await page.locator('#cup-count').innerText(), /\b0\b/);
     assert.deepEqual(readOrder(await firstOrder.innerText()), order);
+    assert.equal(await score(), 0, 'Discarding a wrong base costs no points');
+    assert.equal(await page.locator('#strikes').innerText(), '0/3 strikes');
+    assert.equal(await prop('kopi').isEnabled(), true);
+    assert.equal(await prop('teh').isEnabled(), true);
 
     const blackTicket = await firstOrder.locator('.order-name').innerText();
     assert.equal(blackTicket, 'Kopi O Siew Dai Peng');
@@ -157,6 +164,9 @@ async function playShift(options) {
       const next = readOrder(await firstOrder.innerText());
       await activate(prop(next.base === 'teh' ? 'kopi' : 'teh'));
       await serve();
+      if (strike === 1) {
+        assert.equal(await page.locator('.cup-reaction').innerText(), 'Aiyo, I ordered ' + next.base + ' leh!');
+      }
     }
     const replay = page.getByRole('button', { name: /play again/i });
     await replay.waitFor();

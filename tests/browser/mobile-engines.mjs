@@ -90,6 +90,21 @@ async function checkIngredients(page, touch) {
     for (const tin of tins) assert.equal(await tin.evaluate(button => button.disabled), locked);
   }
   const black = await rim(page, 'kopi');
+  const waiting = await page.locator('.order-name').first().innerText();
+  assert.equal(waiting, 'Teh C Siew Dai Peng');
+  const baseActions = await actions();
+  await page.locator('.pot-effects').waitFor({ state:'detached' });
+  for (const key of ['kopi','teh']) {
+    assert.equal(await prop(key).isDisabled(), true);
+    const point = await center(prop(key));
+    await page.touchscreen.tap(point.x, point.y);
+    assert.equal(await page.locator('.pot-effects').count(), 0, 'A locked pot cannot start a tap pour');
+  }
+  await move('teh','cup',{overTarget: async () => {
+    assert.equal(await page.locator('.pot-effects').count(), 0, 'A locked pot cannot start a drag pour');
+  }});
+  assert.deepEqual(await actions(), baseActions);
+  assert.deepEqual(await rim(page, 'kopi'), black);
   assert.equal(await page.getByRole('button', {name: /^no milk$/i}).count(), 0);
   assert.equal(await prop('none').count(), 0, 'Only the two real milk tins belong at the counter');
   for (const key of ['condensed', 'evaporated', 'ice']) {
@@ -112,6 +127,10 @@ async function checkIngredients(page, touch) {
     if (milk === 'condensed') {
       await page.locator('#bin').tap();
       await checkTins(false);
+      assert.equal(await prop('kopi').isEnabled(), true);
+      assert.equal(await prop('teh').isEnabled(), true);
+      assert.equal(await page.locator('.order-name').first().innerText(), waiting);
+      assert.equal(await page.locator('#strikes').innerText(), '0/3 strikes');
       await prop('kopi').tap();
     }
   }
@@ -256,6 +275,8 @@ async function checkPhone(engine, device) {
     assert.ok(parseInt(await page.locator('#points').innerText(), 10) > 0, 'The correctly built iced tea must score');
     assert.equal(await page.locator('#strikes').innerText(), '0/3 strikes');
     assert.match(await page.locator('.cup-reaction').innerText(), /^Shiok! \+\d+/);
+    assert.equal(await page.locator('[data-action=kopi]').isEnabled(), true);
+    assert.equal(await page.locator('[data-action=teh]').isEnabled(), true);
     assert.deepEqual(await rim(page, 'empty'), emptyRim, 'Serving clears the visible milk and floating ice');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await sugar.scrollIntoViewIfNeeded();
