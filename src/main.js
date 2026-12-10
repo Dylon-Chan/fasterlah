@@ -78,7 +78,7 @@ function demo(now) {
   const cup = emptyCup()
   if (beat >= 1 && beat < 10) {
     cup.base = order.base
-    if (beat >= 3) { cup.milk = order.milk; cup.milkPoured = true }
+    if (beat >= 3) cup.milk = order.milk
     if (beat >= 5) cup.sugar = order.sugar
     if (beat >= 7) cup.iced = order.iced
   }

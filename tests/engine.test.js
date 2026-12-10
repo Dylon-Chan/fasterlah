@@ -28,10 +28,10 @@ test('generates the full menu with no condensed-milk kosong orders', () => {
   assert.equal(names.size, 44);
 });
 
-test('each new cup is separate and starts hot with zero sugar', () => {
+test('each new cup is separate and starts hot with no milk or sugar', () => {
   const cup = emptyCup();
   cup.sugar++;
-  assert.deepEqual(emptyCup(), { base: null, milk: 'condensed', milkPoured: false, sugar: 0, iced: false });
+  assert.deepEqual(emptyCup(), { base: null, milk: 'none', sugar: 0, iced: false });
 });
 
 test('remembers a milk pour before or after the base and clears it with a fresh cup', () => {
@@ -39,11 +39,11 @@ test('remembers a milk pour before or after the base and clears it with a fresh 
   shift.setMilk('condensed');
   shift.pour('teh');
   shift.ice();
-  assert.deepEqual(shift.cup, { base: 'teh', milk: 'condensed', milkPoured: true, sugar: 0, iced: true });
+  assert.deepEqual(shift.cup, { base: 'teh', milk: 'condensed', sugar: 0, iced: true });
   shift.setMilk('evaporated');
   assert.equal(shift.cup.milk, 'evaporated');
   shift.setMilk('none');
-  assert.equal(shift.cup.milkPoured, false);
+  assert.equal(shift.cup.milk, 'none');
   assert.equal(shift.cup.iced, true);
   shift.bin();
   assert.deepEqual(shift.cup, emptyCup());
@@ -81,10 +81,55 @@ test('a delayed update resolves each missed deadline and stops at three strikes'
 function buildOrder(shift) {
   const { base, milk, sugar, iced } = shift.queue[0].order;
   shift.pour(base);
-  shift.setMilk(milk);
+  if (milk !== 'none') shift.setMilk(milk);
   for (let n = 0; n < sugar; n++) shift.addSugar();
   if (iced) shift.ice();
 }
+
+test('all 44 menu recipes score when made with exactly the ingredients on the ticket', () => {
+  let count = 0;
+  for (const base of ['kopi', 'teh']) {
+    for (const milk of ['none', 'condensed', 'evaporated']) {
+      for (const sugar of milk === 'condensed' ? [1, 2, 3] : [0, 1, 2, 3]) {
+        for (const iced of [false, true]) {
+          const shift = createShift({ now: 0 });
+          const ticket = { base, milk, sugar, iced };
+          shift.queue[0].order = ticket;
+          buildOrder(shift);
+          const [result] = shift.serve(2500);
+          assert.equal(result.type, 'correct', orderName(ticket));
+          assert.equal(result.points, 190);
+          assert.equal(shift.strikes, 0);
+          count++;
+        }
+      }
+    }
+  }
+  assert.equal(count, 44);
+});
+
+test('milk corrections distinguish an omitted pour from a pour of the wrong milk', () => {
+  for (const [ordered, poured, expected] of [
+    ['condensed', 'none', 'condensed milk'],
+    ['evaporated', 'none', 'evaporated milk'],
+    ['none', 'condensed', 'no milk'],
+    ['none', 'evaporated', 'no milk'],
+    ['evaporated', 'condensed', 'evaporated milk'],
+    ['condensed', 'evaporated', 'condensed milk'],
+  ]) {
+    const shift = createShift({ now: 0 });
+    shift.queue[0].order = { base: 'kopi', milk: ordered, sugar: 2, iced: false };
+    shift.pour('kopi');
+    shift.addSugar();
+    shift.addSugar();
+    if (poured !== 'none') shift.setMilk(poured);
+    const [event] = shift.serve(1000);
+    assert.equal(event.type, 'wrong');
+    assert.equal(event.line, 'Aiyo, I want ' + expected + ' leh!');
+    assert.equal(shift.score, 0);
+    assert.equal(shift.strikes, 1);
+  }
+});
 
 test('scores speed and consecutive perfect drinks, resetting the streak on mistakes', () => {
   const shift = createShift({ now: 0, random: () => 0.8 });

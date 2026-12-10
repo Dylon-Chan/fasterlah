@@ -4,7 +4,7 @@ const MILK_NAMES = { condensed: '', evaporated: 'C', none: 'O' };
 const SUGAR_NAMES = ['Kosong', 'Siew Dai', '', 'Ga Dai'];
 
 export function emptyCup() {
-  return { base: null, milk: 'condensed', milkPoured: false, sugar: 0, iced: false };
+  return { base: null, milk: 'none', sugar: 0, iced: false };
 }
 
 export function makeOrder(random = Math.random) {
@@ -94,7 +94,6 @@ class Shift {
   setMilk(milk) {
     if (this.over || !MILKS.includes(milk)) return;
     this.cup.milk = milk;
-    this.cup.milkPoured = milk !== 'none';
   }
 
   addSugar() {

@@ -17,12 +17,15 @@ export function showCup(cup, demo = false) {
   element.classList.toggle('hot', Boolean(cup.base && !cup.iced))
   renderCupArt(element.querySelector('img'), cup)
   document.querySelector('#cup-count').textContent = cup.sugar + (cup.sugar === 1 ? ' spoon' : ' spoons')
-  const visibleMilk = cup.milk === 'none' ? 'no milk' : cup.milkPoured ? cup.milk : null
-  const ingredients = [cup.base, visibleMilk, cup.iced ? 'iced' : null].filter(Boolean)
+  const ingredients = []
+  if (cup.base) ingredients.push(cup.base)
+  if (cup.milk !== 'none') ingredients.push(cup.milk)
+  else if (cup.base) ingredients.push('no milk')
+  if (cup.iced) ingredients.push('iced')
   document.querySelector('#recipe').textContent = ingredients.join(' · ') || (cup.sugar ? 'Sugar only' : 'Cup is empty')
   for (const button of document.querySelectorAll('[data-action]')) {
     const action = button.dataset.action
-    const selected = [cup.base,visibleMilk && cup.milk,cup.iced ? 'ice' : null].includes(action)
+    const selected = [cup.base,cup.milk,cup.iced ? 'ice' : null].includes(action)
     button.classList.toggle('active', selected)
     if (['sugar', 'ice'].includes(action) === false) button.setAttribute('aria-pressed', String(selected))
   }

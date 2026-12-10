@@ -1,5 +1,5 @@
 function drinkSurface(cup) {
-  const milk = cup.milkPoured && cup.milk !== 'none' ? cup.milk : null;
+  const milk = cup.milk === 'none' ? null : cup.milk;
   return [cup.base, milk].filter(Boolean).join('-') || 'empty';
 }
 
@@ -21,7 +21,7 @@ export function renderCupArt(img, cup) {
 
   const holder = img.parentElement;
   holder.querySelector('.cup-milk-blend')?.remove();
-  const milkChanged = cup.milkPoured && cup.milk !== 'none' && previous && surface !== previous;
+  const milkChanged = cup.milk !== 'none' && previous && surface !== previous;
   if (milkChanged && oldPath && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // Fade just the old liquid into the new one. The steam, rim and spoon
     // counter keep their positions throughout the pour.
