@@ -135,6 +135,7 @@ export function wireStation({action, isPlaying, help}) {
   }
   function begin(event, type) {
     if (!event.isPrimary || event.button !== 0 || !isPlaying()) return
+    if (type === 'cup') abandonPot()
     cancel()
     const target = event.currentTarget
     target.setPointerCapture(event.pointerId)
@@ -251,7 +252,10 @@ export function wireStation({action, isPlaying, help}) {
     target.addEventListener('pointercancel',cancel)
     target.addEventListener('lostpointercapture',cancel)
     target.addEventListener('click', e => {
-      if (e.detail === 0) action(type === 'cup' ? 'serve' : 'sugar')
+      if (e.detail === 0) {
+        if (type === 'cup') abandonPot()
+        action(type === 'cup' ? 'serve' : 'sugar')
+      }
       else if (!isPlaying()) help('Start a shift to take the counter.')
     })
   }

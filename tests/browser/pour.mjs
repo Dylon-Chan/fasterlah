@@ -76,6 +76,8 @@ try {
   await page.locator('.pot-effects[data-base="kopi"].over-cup').waitFor()
   await pot('teh').press('Enter')
   assert.deepEqual(await picked(), ['kopi','teh','kopi','teh'])
+  await cup.press('Enter')
+  assert.equal(await page.locator('.pot-effects').count(), 0, 'Serving clears the finished cup animation')
   console.log('Mobile pot drag, drop, dwell, cancellation, tap and keyboard pours passed')
 } finally {
   await browser?.close()
