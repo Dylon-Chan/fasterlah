@@ -45,12 +45,12 @@ function paintedBounds(img) {
   return { x: rect.x + (rect.width - width) / 2, y: rect.y + (rect.height - height) / 2, width, height }
 }
 
-function liftPot(key) {
+function liftIngredient(key) {
   clearPour()
   const source = document.querySelector('[data-action="' + key + '"]')
   const cupArt = document.querySelector('#cup img')
-  if (!source || !cupArt) return
-  const original = source.querySelector('img')
+  const original = source?.querySelector('img')
+  if (!original || !cupArt) return
   const pot = paintedBounds(original)
   const cup = paintedBounds(cupArt)
   if (!pot.width || !cup.width) return
@@ -67,9 +67,19 @@ function liftPot(key) {
     layer.append(node)
     return node
   }
-  const spout = pourOrigins[key]
   const rimX = cup.x + cup.width * .47
   const rimY = cup.y + cup.height * .18
+  if (key === 'ice') {
+    const size = Math.max(14, Math.min(cup.width * .28, pot.width * .4))
+    const x = pot.x + pot.width * .5
+    const y = pot.y + pot.height * .2
+    const sprite = piece('img', 'flying-ice', x-size/2, y-size/2, size, size)
+    sprite.src = '/art/ice-cube.webp'
+    sprite.alt = ''
+    activePour = {source, layer, sprite, x, y, dx:rimX-x, dy:rimY-y}
+    return activePour
+  }
+  const spout = pourOrigins[key]
   const streamX = rimX - cup.width * .09
   const streamY = rimY - Math.min(48, Math.max(24, pot.height * .48))
   const milk = key === 'condensed' || key === 'evaporated'
@@ -118,9 +128,29 @@ function tipPot(pour, travel) {
   }, approach + 550)
 }
 
+function dropCube(cube, travel) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const approach = reduced ? 0 : travel
+  const fall = reduced ? 0 : 180
+  cube.layer.classList.remove('ice-target')
+  cube.layer.classList.add('ice-drop')
+  cube.sprite.getBoundingClientRect()
+  cube.sprite.style.transition = 'transform ' + approach + 'ms ease-out'
+  cube.sprite.style.transform = 'translate(' + cube.dx + 'px,' + (cube.dy-24) + 'px) rotate(-12deg)'
+  cube.returnTimer = setTimeout(() => {
+    cube.sprite.style.transition = 'transform ' + fall + 'ms ease-in, opacity 80ms ' + fall + 'ms linear'
+    cube.sprite.style.transform = 'translate(' + cube.dx + 'px,' + cube.dy + 'px) scale(.72) rotate(8deg)'
+    cube.sprite.style.opacity = '0'
+    cube.endTimer = setTimeout(() => { if (activePour === cube) clearPour() }, fall + 90)
+  }, approach)
+}
+
 export function demoPour(key = 'kopi') {
-  const pour = liftPot(key)
-  if (pour) tipPot(pour, 170)
+  if (key !== 'ice' && !Object.hasOwn(pourOrigins,key)) return
+  const ingredient = liftIngredient(key)
+  if (!ingredient) return
+  if (key === 'ice') dropCube(ingredient, 190)
+  else tipPot(ingredient, 170)
 }
 
 
@@ -180,11 +210,16 @@ export function wireStation({action, isPlaying, help}) {
     if (!gesture || event.pointerId !== gesture.id || gesture.committed) return
     const dx = event.clientX - gesture.x
     const dy = event.clientY - gesture.y
-    if (!gesture.pour && Math.hypot(dx, dy) < 6) return
-    gesture.pour ??= liftPot(gesture.key)
+    if (!gesture.moved && Math.hypot(dx, dy) < 6) return
+    gesture.moved = true
+    gesture.pour ??= liftIngredient(gesture.key)
     if (!gesture.pour) return
     const inside = insideCup(event.clientX, event.clientY)
-    if (inside && !gesture.inside) {
+    if (gesture.key === 'ice') {
+      const cube = gesture.pour
+      followHand(cube, event.clientX-cube.x, event.clientY-cube.y-12)
+      cube.layer.classList.toggle('ice-target', inside)
+    } else if (inside && !gesture.inside) {
       tipPot(gesture.pour, 90)
       gesture.dwell = setTimeout(() => commitPot(gesture), 440)
     } else if (!inside) {
@@ -193,7 +228,7 @@ export function wireStation({action, isPlaying, help}) {
     }
     gesture.inside = inside
   }
-  for (const key of Object.keys(pourOrigins)) {
+  for (const key of [...Object.keys(pourOrigins), 'ice']) {
     const target = document.querySelector('[data-action="' + key + '"]')
     target.onpointerdown = event => {
       if (!isPlaying() || !event.isPrimary || event.button !== 0) return
@@ -208,14 +243,15 @@ export function wireStation({action, isPlaying, help}) {
       if (!gesture || event.pointerId !== gesture.id) return
       movePot(event)
       if (!gesture.committed) {
-        if (!gesture.pour) {
+        if (!gesture.moved) {
           demoPour(key)
           commitPot(gesture)
         } else if (gesture.inside) {
+          if (key === 'ice') dropCube(gesture.pour, 65)
           commitPot(gesture)
         } else {
           clearPour()
-          help('Hold it over the cup to pour.')
+          help(key === 'ice' ? 'Drop the ice cube into the cup.' : 'Hold it over the cup to pour.')
         }
       }
       releasePot()
@@ -264,9 +300,7 @@ export function wireStation({action, isPlaying, help}) {
       else if (!isPlaying()) help('Start a shift to take the counter.')
     })
   }
-  for (const key of ['none', 'ice']) {
-    document.querySelector('[data-action="' + key + '"]').onclick = () => action(key)
-  }
+  document.querySelector('[data-action="none"]').onclick = () => { abandonPot(); action('none') }
   document.querySelector('#bin').onclick = () => { abandonPot(); cancel(); action('bin') }
   return () => { abandonPot(); cancel() }
 }

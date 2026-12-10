@@ -1,10 +1,10 @@
-:is([data-action="kopi"], [data-action="teh"], [data-action="condensed"], [data-action="evaporated"]) {
+:is([data-action="kopi"], [data-action="teh"], [data-action="condensed"], [data-action="evaporated"], [data-action="ice"]) {
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   cursor: grab;
 }
-:is([data-action="kopi"], [data-action="teh"], [data-action="condensed"], [data-action="evaporated"]):active { cursor: grabbing; }
+:is([data-action="kopi"], [data-action="teh"], [data-action="condensed"], [data-action="evaporated"], [data-action="ice"]):active { cursor: grabbing; }
 .pot-lifted img { visibility: hidden; }
 .pot-effects {
   position: absolute;
@@ -20,6 +20,8 @@
 .pot-effects > * { position: absolute; display: block; margin: 0; }
 .pot-effects img { max-width: none; object-fit: fill; }
 .pour-pot { will-change: transform; filter: drop-shadow(1px 3px 2px #2c291d45); }
+.pot-effects .flying-ice { object-fit: contain; will-change: transform; filter: drop-shadow(1px 3px 2px #2d4e504f); }
+.station:has(.ice-target) #cup { filter: drop-shadow(0 0 4px #78ccd7); }
 .pour-cup-cover, .pour-liquid, .pot-stream, .pour-vapour { visibility: hidden; }
 .over-cup :is(.pour-cup-cover, .pour-liquid, .pot-stream, .pour-vapour) { visibility: visible; }
 .pour-liquid {
