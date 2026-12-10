@@ -65,4 +65,4 @@
 @media (prefers-reduced-motion: reduce) {
   .over-cup .pour-vapour { animation: none; opacity: 0; }
 }
-.station:has(.pot-effects.over-cup:is([data-base="kopi"],[data-base="teh"])) #cup img { visibility: hidden; }
+.station:has(.filling-empty-cup.over-cup) #cup img { visibility: hidden; }

@@ -78,12 +78,18 @@ function liftIngredient(key) {
   if (milk) {
     piece('i', 'milk-swirl', rimX-cup.width*.14, rimY-cup.height*.035, cup.width*.28, cup.height*.07)
   } else {
-    const cover = piece('img', 'pour-cup-cover', cup.x, cup.y, cup.width, cup.height)
-    cover.src = '/art/cup-empty.webp'
-    cover.alt = ''
-    piece('i', 'pour-liquid', rimX - cup.width * .23, rimY - cup.height * .09, cup.width * .46, cup.height * .17)
-    const steam = piece('span', 'pour-vapour', rimX - 10, rimY - 19, 24, 18)
-    steam.textContent = '∿ ∿'
+    const iced = cupArt.dataset.iced === 'true'
+    if (!iced && cupArt.dataset.surface === 'empty') {
+      layer.classList.add('filling-empty-cup')
+      const cover = piece('img', 'pour-cup-cover', cup.x, cup.y, cup.width, cup.height)
+      cover.src = '/art/cup-empty.webp'
+      cover.alt = ''
+      piece('i', 'pour-liquid', rimX - cup.width * .23, rimY - cup.height * .09, cup.width * .46, cup.height * .17)
+    }
+    if (!iced) {
+      const steam = piece('span', 'pour-vapour', rimX - 10, rimY - 19, 24, 18)
+      steam.textContent = '∿ ∿'
+    }
   }
   const stream = piece('i', 'pot-stream', streamX, streamY, Math.max(3, pot.width * .048), Math.hypot(rimX-streamX, rimY-streamY))
   stream.style.rotate = -Math.atan2(rimX-streamX, rimY-streamY) + 'rad'
@@ -107,6 +113,7 @@ function followHand(pour, dx, dy) {
 function tipPot(pour, travel) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const approach = reduced ? 0 : travel
+  pour.streamStartsAt = performance.now() + approach
   pour.sprite.getBoundingClientRect()
   pour.layer.style.setProperty('--approach', approach + 'ms')
   pour.sprite.style.transition = 'transform ' + approach + 'ms ease-out'
@@ -196,6 +203,12 @@ export function wireStation({action, isPlaying, help}) {
     if (gesture.committed || !isPlaying()) return
     gesture.committed = true
     action(gesture.key)
+    if (gesture.key === 'condensed' || gesture.key === 'evaporated') {
+      const blend = cup.querySelector('.cup-milk-blend')
+      if (blend && activePour) {
+        blend.style.animationDelay = Math.max(0, activePour.streamStartsAt - performance.now()) + 'ms'
+      }
+    }
   }
   function movePot(event) {
     const gesture = potDrag
@@ -213,7 +226,8 @@ export function wireStation({action, isPlaying, help}) {
       cube.layer.classList.toggle('ice-target', inside)
     } else if (inside && !gesture.inside) {
       tipPot(gesture.pour, 90)
-      gesture.dwell = setTimeout(() => commitPot(gesture), 440)
+      const isTin = gesture.key === 'condensed' || gesture.key === 'evaporated'
+      gesture.dwell = setTimeout(() => commitPot(gesture), isTin ? 260 : 440)
     } else if (!inside) {
       clearTimeout(gesture.dwell)
       followHand(gesture.pour, dx, dy)
@@ -253,7 +267,7 @@ export function wireStation({action, isPlaying, help}) {
     }
     target.onclick = event => {
       if (!isPlaying()) { help('Start a shift to take the counter.'); return }
-      if (event.detail === 0) { demoPour(key); action(key) }
+      if (event.detail === 0) { abandonPot(); cancel(); demoPour(key); commitPot({key}) }
     }
   }
   function move(event) {
