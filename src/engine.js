@@ -29,6 +29,16 @@ function matchesOrder(cup, order) {
     && cup.sugar === order.sugar && cup.iced === order.iced;
 }
 
+function correction(cup, order) {
+  if (cup.base !== order.base) return 'Aiyo, I ordered ' + (order.base === 'kopi' ? 'kopi' : 'teh') + ' leh!';
+  if (cup.milk !== order.milk) {
+    const milk = { none: 'no milk', condensed: 'condensed milk', evaporated: 'evaporated milk' };
+    return 'Aiyo, I want ' + milk[order.milk] + ' leh!';
+  }
+  if (cup.sugar !== order.sugar) return 'Aiyo, I say ' + (SUGAR_NAMES[order.sugar].toLowerCase() || 'normal sugar') + ' leh!';
+  return order.iced ? 'Aiyo, where my ice?' : 'Aiyo, I want hot one!';
+}
+
 export function patienceLeft(customer, now = Date.now()) {
   const fraction = (customer.expiresAt - now) / (customer.expiresAt - customer.arrivedAt);
   return Math.max(0, Math.min(1, fraction));
@@ -75,6 +85,58 @@ class Shift {
   finish(reason) {
     this.over = true;
     return { type: 'over', reason, line: reason === 'time' ? 'Time up, uncle!' : 'Close stall liao!' };
+  }
+
+  pour(base) {
+    if (!this.over && BASES.includes(base)) this.cup.base = base;
+  }
+
+  setMilk(milk) {
+    if (!this.over && MILKS.includes(milk)) this.cup.milk = milk;
+  }
+
+  addSugar() {
+    if (!this.over) this.cup.sugar++;
+  }
+
+  ice() {
+    if (!this.over) this.cup.iced = true;
+  }
+
+  bin() {
+    if (!this.over) this.cup = emptyCup();
+  }
+
+  serve(now = Date.now()) {
+    const intended = this.queue[0];
+    const events = this.tick(now);
+    if (this.over || intended !== this.queue[0]) return events;
+
+    const customer = this.queue.shift();
+    const { order } = customer;
+    if (matchesOrder(this.cup, order)) {
+      this.combo++;
+      this.bestCombo = Math.max(this.bestCombo, this.combo);
+      this.drinksServed++;
+      this.perfectCount++;
+      const speedBonus = Math.round(patienceLeft(customer, now) * 100);
+      const multiplier = Math.min(this.combo, 5);
+      const points = (100 + speedBonus) * multiplier;
+      this.score += points;
+      events.push({
+        type: 'correct', order, elapsedMs: Math.max(0, now - customer.arrivedAt), points,
+        combo: this.combo, multiplier, score: this.score,
+        line: this.combo % 2 ? 'Shiok!' : 'Wah, steady lah!',
+      });
+    } else {
+      this.strikes++;
+      this.combo = 0;
+      events.push({ type: 'wrong', order, line: correction(this.cup, order) });
+      if (this.strikes === 3) events.push(this.finish('strikes'));
+    }
+    this.cup = emptyCup();
+    if (!this.over && !this.queue.length) this.addCustomer(now);
+    return events;
   }
 
   tick(now = Date.now()) {

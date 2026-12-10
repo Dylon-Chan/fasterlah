@@ -62,3 +62,78 @@ test('a delayed update resolves each missed deadline and stops at three strikes'
   assert.ok(shift.over);
   assert.deepEqual(shift.tick(110_000), []);
 });
+
+function buildOrder(shift) {
+  const { base, milk, sugar, iced } = shift.queue[0].order;
+  shift.pour(base);
+  shift.setMilk(milk);
+  for (let n = 0; n < sugar; n++) shift.addSugar();
+  if (iced) shift.ice();
+}
+
+test('scores speed and consecutive perfect drinks, resetting the streak on mistakes', () => {
+  const shift = createShift({ now: 0, random: () => 0.8 });
+  buildOrder(shift);
+  const [first] = shift.serve(5000);
+  assert.equal(first.points, 180);
+  assert.equal(first.elapsedMs, 5000);
+  assert.equal(shift.queue.length, 1);
+  assert.deepEqual(shift.cup, emptyCup());
+  buildOrder(shift);
+  assert.equal(shift.serve(5000)[0].points, 400);
+  assert.equal(shift.serve(5000)[0].type, 'wrong');
+  assert.equal(shift.combo, 0);
+  assert.equal(shift.bestCombo, 2);
+  assert.equal(shift.strikes, 1);
+  assert.equal(shift.score, 580);
+  assert.equal(shift.drinksServed, 2);
+  assert.equal(shift.perfectCount, 2);
+});
+
+test('bin clears the cup, preserving the waiting order, clock and score', () => {
+  const shift = createShift({ now: 1000 });
+  const customer = shift.queue[0];
+  buildOrder(shift);
+  shift.addSugar();
+  shift.bin();
+  assert.equal(shift.queue[0], customer);
+  assert.deepEqual(shift.cup, emptyCup());
+  assert.equal(shift.strikes, 0);
+  assert.equal(shift.endsAt, 91_000);
+});
+
+test('a late swipe cannot serve a departed customer’s cup to the next customer', () => {
+  const shift = createShift({ now: 0 });
+  buildOrder(shift);
+  const events = shift.serve(shift.queue[0].expiresAt);
+  assert.deepEqual(events.map((e) => e.type), ['timeout']);
+  assert.equal(shift.strikes, 1);
+  assert.equal(shift.queue[0].id, 2);
+  assert.deepEqual(shift.cup, emptyCup());
+});
+
+test('three wrong drinks close the stall and lock cup input', () => {
+  const shift = createShift({ now: 0 });
+  shift.serve(100);
+  shift.serve(200);
+  assert.deepEqual(shift.serve(300).map((e) => e.type), ['wrong', 'over']);
+  shift.pour('kopi');
+  shift.ice();
+  shift.addSugar();
+  assert.deepEqual(shift.cup, emptyCup());
+  assert.deepEqual(shift.serve(400), []);
+});
+
+test('a busy shift ends at exactly 90 seconds without accepting a final late serve', () => {
+  const shift = createShift({ now: 0 });
+  for (let now = 1000; now < 90_000; now += 1000) {
+    shift.tick(now);
+    buildOrder(shift);
+    shift.serve(now);
+  }
+  const score = shift.score;
+  const [last] = shift.serve(90_000);
+  assert.equal(last.reason, 'time');
+  assert.ok(shift.over);
+  assert.equal(shift.score, score);
+});
