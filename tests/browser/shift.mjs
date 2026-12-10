@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+// Core gameplay checks run offline, even when a developer has a live project configured.
+process.env.NEXT_PUBLIC_SUPABASE_URL = '';
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = '';
+
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 let browser;
 
