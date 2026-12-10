@@ -85,7 +85,13 @@ async function checkIngredients(page, touch) {
     await swipe(page, touch, from, to, options);
   }
 
+  const tins = [prop('condensed'), prop('evaporated')];
+  async function checkTins(locked) {
+    for (const tin of tins) assert.equal(await tin.evaluate(button => button.disabled), locked);
+  }
   const black = await rim(page, 'kopi');
+  assert.equal(await page.getByRole('button', {name: /^no milk$/i}).count(), 0);
+  assert.equal(await prop('none').count(), 0, 'Only the two real milk tins belong at the counter');
   for (const key of ['condensed', 'evaporated', 'ice']) {
     assert.equal(await prop(key).evaluate(el => getComputedStyle(el).touchAction), 'none');
     const before = await actions();
@@ -102,6 +108,12 @@ async function checkIngredients(page, touch) {
     assert.deepEqual((await actions()).slice(before), [milk], 'One tin pour adds milk exactly once');
     const mixed = await rim(page, 'kopi-' + milk);
     assert.ok(mixed.brightness > black.brightness + 5, milk + ' should visibly lighten the coffee');
+    await checkTins(true);
+    if (milk === 'condensed') {
+      await page.locator('#bin').tap();
+      await checkTins(false);
+      await prop('kopi').tap();
+    }
   }
   const hot = await rim(page, 'kopi-evaporated');
   const vapour = cup.locator('.steam');
@@ -121,8 +133,34 @@ async function checkIngredients(page, touch) {
   await prop('teh').tap();
   await prop('condensed').tap();
   await rim(page, 'teh-condensed');
-  await prop('none').tap();
-  await rim(page, 'teh');
+  await checkTins(true);
+  const ticket = await page.locator('.order-name').first().innerText();
+  const points = await page.locator('#points').innerText();
+  const strikes = await page.locator('#strikes').innerText();
+  assert.equal(ticket, 'Teh C Siew Dai Peng');
+  assert.equal(strikes, '0/3 strikes');
+  const priorActions = await actions();
+  await page.locator('.pot-effects').waitFor({ state: 'detached' });
+  // Trusted pointer input can land on a disabled control, especially on
+  // touch browsers. Neither a tap nor a drag may start another milk pour.
+  for (const tin of tins) {
+    const point = await center(tin);
+    await page.touchscreen.tap(point.x, point.y);
+    assert.equal(await page.locator('.pot-effects').count(), 0);
+  }
+  await move('evaporated', 'cup', { overTarget: async () => {
+    assert.equal(await page.locator('.pot-effects').count(), 0);
+  } });
+  assert.deepEqual(await actions(), priorActions, 'Locked tins cannot emit a pour action');
+  await rim(page, 'teh-condensed');
+
+  await page.locator('#bin').tap();
+  await checkTins(false);
+  assert.equal(await page.locator('.order-name').first().innerText(), ticket, 'Discarding milk keeps the current ticket');
+  assert.equal(await page.locator('#points').innerText(), points);
+  assert.equal(await page.locator('#strikes').innerText(), strikes, 'Binning a wrong cup costs no strike');
+  await rim(page, 'empty');
+  await prop('teh').tap();
   await prop('evaporated').press('Enter');
   await rim(page, 'teh-evaporated');
   await prop('ice').tap();
@@ -216,6 +254,8 @@ async function checkPhone(engine, device) {
     assert.match(await page.locator('#recipe').innerText(), /cup is empty/i);
     assert.match(await page.locator('#cup-count').innerText(), /\b0 spoons\b/);
     assert.ok(parseInt(await page.locator('#points').innerText(), 10) > 0, 'The correctly built iced tea must score');
+    assert.equal(await page.locator('#strikes').innerText(), '0/3 strikes');
+    assert.match(await page.locator('.cup-reaction').innerText(), /^Shiok! \+\d+/);
     assert.deepEqual(await rim(page, 'empty'), emptyRim, 'Serving clears the visible milk and floating ice');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await sugar.scrollIntoViewIfNeeded();
