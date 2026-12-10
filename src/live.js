@@ -81,7 +81,12 @@ export function createLive({ backend, getClient, onState = () => {}, now = Date.
         ranking.push({ id: player.id, nickname: player.nickname, score: player.score, bot: false, me: player.id === id });
       }
       if (!others.length) ranking.push(...bots(shiftId, now() - startedAt));
-      ranking.sort((a,b) => b.score - a.score || Number(b.me) - Number(a.me) || a.id.localeCompare(b.id));
+      ranking.sort((a,b) => b.score - a.score || a.id.localeCompare(b.id, 'en'));
+      let place = 0;
+      ranking.forEach((player, index) => {
+        if (player.score !== ranking[index - 1]?.score) place = index + 1;
+        player.place = place;
+      });
     }
     return { shiftId, humans, ranking, ticker: ticker.map(({id, at, text}) => ({id, at, text})),
       connected: Boolean(room?.ready && global?.ready) };

@@ -105,6 +105,22 @@ test('global ticker shares the ten newest events and gives late joiners a replay
   } finally { a.destroy(); b.destroy(); }
 });
 
+test('all clients give equal scores a shared place in the same order', async () => {
+  const bus = realtime(), time = {value:120_000};
+  const players = ['c','b','a'].map(id => actor(bus,id,time).live);
+  try {
+    await Promise.all(players.map(player => player.connect()));
+    for (const player of players) player.start(2);
+    const serve = {type:'correct', order:drink, elapsedMs:1500, combo:1};
+    players[1].serve(serve, {score:190});
+    players[2].serve(serve, {score:190});
+    for (const player of players) {
+      const places = player.state().ranking.map(({id, score, place}) => [id, score, place]);
+      assert.deepEqual(places, [['a',190,1], ['b',190,1], ['c',0,3]]);
+    }
+  } finally { for (const player of players) player.destroy(); }
+});
+
 test('bad incoming payloads stay out of a ranking and ticker; leaving disposes channels', async () => {
   const bus = realtime(), time = {value:120_000}, {live:a,client} = actor(bus,'a',time);
   try {

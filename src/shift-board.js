@@ -28,13 +28,13 @@ export function installShiftBoard(openDialog) {
     const room = 'Shift #' + state.shiftId + ' — ' + state.humans + (state.humans === 1 ? ' uncle' : ' uncles') + ' on shift'
     document.querySelectorAll('[data-room]').forEach(node=>{node.textContent=room})
     const list=document.querySelector('#live-rank')
-    const rows=state.ranking.map((player,index)=>{
+    const rows=state.ranking.map(player=>{
       const item=document.createElement('li')
       if (player.me) item.classList.add('me')
       const rank=document.createElement('span')
       const name=document.createElement('span')
       const count=document.createElement('strong')
-      rank.textContent = index + 1
+      rank.textContent = player.place
       name.textContent = player.nickname + (player.me ? ' (you)' : '')
       if (player.bot) {
         const label = document.createElement('small')
