@@ -74,6 +74,16 @@ try {
 
   await pot('kopi').tap()
   await page.locator('.pot-effects[data-base="kopi"].over-cup').waitFor()
+  assert.equal(await pot('kopi').isDisabled(), true)
+  assert.equal(await pot('teh').isDisabled(), true)
+  // A disabled pot cannot take keyboard focus. The next cup can still
+  // be prepared entirely with the keyboard.
+  await page.locator('#bin').focus()
+  await pot('teh').evaluate(button => button.focus())
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'bin')
+  assert.deepEqual(await picked(), ['kopi','teh','kopi'])
+  await page.keyboard.press('Enter')
+  assert.equal(await pot('teh').isEnabled(), true)
   await pot('teh').press('Enter')
   assert.deepEqual(await picked(), ['kopi','teh','kopi','teh'])
   await cup.press('Enter')
